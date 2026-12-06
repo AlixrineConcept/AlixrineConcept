@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration - ALIXRINE CONCEPT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#17121f;color:white;padding:20px}
+main{max-width:650px;margin:auto}
+h1{color:#c49aff}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:0}
+button{background:#a66bea;color:white;font-weight:bold}
+.card{background:#292131;padding:20px;border-radius:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>ALIXRINE CONCEPT</h1>
+<h2>Espace administrateur</h2>
+
+<div id="login" class="card">
+<h3>Connexion</h3>
+<input id="email" type="email" placeholder="Adresse e-mail">
+<input id="password" type="password" placeholder="Mot de passe">
+<button onclick="connexion()">Se connecter</button>
+<p id="message"></p>
+</div>
+
+<div id="gestion" class="card" hidden>
+<h3>Gestion des produits</h3>
+<input id="nom" placeholder="Nom du produit">
+<input id="prix" type="number" placeholder="Prix en euros">
+<input id="quantite" type="number" placeholder="Quantité">
+<input id="photo" type="file" accept="image/*">
+<button onclick="ajouter()">Ajouter le produit</button>
+<p id="resultat"></p>
+<button onclick="deconnexion()">Déconnexion</button>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://infmpwfaogqmffzrnyis.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function connexion(){
+ const {data,error}=await db.auth.signInWithPassword({
+ email:document.getElementById("email").value,
+ password:document.getElementById("password").value
+ });
+ document.getElementById("message").textContent=error?error.message:"Connexion réussie";
+ if(!error) afficherGestion();
+}
+
+function afficherGestion(){
+ document.getElementById("login").hidden=true;
+ document.getElementById("gestion").hidden=false;
+}
+
+async function ajouter(){
+ const nom=document.getElementById("nom").value.trim();
+ const prix=Number(document.getElementById("prix").value);
+ const quantite=Number(document.getElementById("quantite").value);
+ const fichier=document.getElementById("photo").files[0];
+ if(!nom || !fichier || !Number.isFinite(prix) || prix<0 || !Number.isInteger(quantite) || quantite<0){
+ document.getElementById("resultat").textContent="Vérifie les informations et choisis une photo.";
+ return;
+ }
+ const extension=fichier.name.split(".").pop().replace(/[^a-zA-Z0-9]/g,"");
+ const chemin=crypto.randomUUID()+"."+extension;
+ const upload=await db.storage.from("Product-photos").upload(chemin,fichier);
+ if(upload.error){
+ document.getElementById("resultat").textContent=upload.error.message;
+ return;
+ }
+ const url=db.storage.from("Product-photos").getPublicUrl(chemin).data.publicUrl;
+ const {error}=await db.from("produits").insert({
+ nom:nom,prix:prix,quantite:quantite,photo:url
+ });
+ document.getElementById("resultat").textContent=error?error.message:"Produit ajouté !";
+}
+
+async function deconnexion(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session) afficherGestion();
+});
+</script>
+</body>
+</html>
