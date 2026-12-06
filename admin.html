@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,135 +6,385 @@
 <title>Administration - ALIXRINE CONCEPT</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial;background:#17121f;color:white;padding:20px}
-main{max-width:650px;margin:auto}
-h1{color:#c49aff}
-input,button,textarea,select{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:0}
-button{background:#a66bea;color:white;font-weight:bold;cursor:pointer}
-.card{background:#292131;padding:20px;border-radius:14px;margin-top:20px}
-textarea{min-height:90px}
+:root{color-scheme:dark;--bg:#17121f;--panel:#292131;--panel2:#211a29;--accent:#a66bea;--accent2:#c49aff;--text:#fff;--muted:#c9bdD4;--danger:#d95c72;--line:#493a55}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);padding:16px;margin:0}
+main{max-width:900px;margin:auto}
+h1{color:var(--accent2);margin-bottom:4px}
+h2,h3{margin-top:0}
+p{line-height:1.45}
+.small,.muted{color:var(--muted);font-size:.9rem}
+.card{background:var(--panel);padding:18px;border-radius:14px;margin:16px 0}
+input,button,textarea,select{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid var(--line)}
+input,textarea,select{background:var(--panel2);color:white}
+textarea{min-height:90px;resize:vertical}
+button{background:var(--accent);color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.secondary{background:#554765}
+button.danger{background:#a83d54}
+button.light{background:#3b3045}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1;min-width:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.product{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:start;background:var(--panel2);padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.product img{width:100px;height:100px;object-fit:cover;border-radius:8px;background:#17121f}
+.product h3{margin:0 0 6px;overflow-wrap:anywhere}
+.product .meta{font-size:.9rem;color:var(--muted);line-height:1.5}
+.product .actions{grid-column:1/-1}
+.product .actions button{min-width:100px}
+.hidden{display:none!important}
+.notice{padding:10px 12px;border-radius:8px;background:#392c47;margin:10px 0;white-space:pre-wrap}
+.notice.error{background:#572b39}
+.notice.success{background:#234735}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+label{display:block;font-size:.9rem;color:var(--muted);margin-top:8px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.section-title button{width:auto;padding:9px 14px}
+#productList{margin-top:12px}
+#editPhotoPreview{max-width:140px;max-height:140px;object-fit:contain;display:block;border-radius:8px;margin:8px 0}
+@media(max-width:480px){body{padding:10px}.card{padding:14px}.product{grid-template-columns:78px 1fr;gap:10px}.product img{width:78px;height:78px}.actions button{min-width:100%}}
 </style>
 </head>
 <body>
 <main>
 <h1>ALIXRINE CONCEPT 🦊</h1>
-<h2>Espace administrateur</h2>
+<p class="muted">Administration de la boutique</p>
 
-<div id="login" class="card">
-<h3>Connexion</h3>
-<input id="email" type="email" placeholder="Adresse e-mail">
-<input id="password" type="password" placeholder="Mot de passe">
-<button onclick="connexion()">Se connecter</button>
-<p id="message"></p>
+<section id="login" class="card">
+<h2>Connexion administrateur</h2>
+<label for="email">Adresse e-mail</label>
+<input id="email" type="email" autocomplete="username" placeholder="Adresse e-mail">
+<label for="password">Mot de passe</label>
+<input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe">
+<button id="loginButton" onclick="connexion()">Se connecter</button>
+<div id="loginMessage" class="notice hidden"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div class="section-title"><h2>Ajouter un produit</h2><button class="secondary" onclick="deconnexion()">Déconnexion</button></div>
+<div class="grid">
+<div><label for="newName">Titre du produit *</label><input id="newName" placeholder="Nom du produit"></div>
+<div><label for="newPrice">Prix (€) *</label><input id="newPrice" type="number" min="0" step="0.01" placeholder="Ex. 15"></div>
+<div><label for="newQuantity">Quantité *</label><input id="newQuantity" type="number" min="0" step="1" placeholder="Ex. 2"></div>
+<div><label for="newCategory">Catégorie *</label><select id="newCategory"><option value="">Choisir une catégorie</option><option>Jeux et jouets</option><option>Multimédia</option><option>Pop</option><option>Accessoires</option><option>GameBoy reconditionnées</option><option>Déstockage</option></select></div>
+</div>
+<label for="newDescription">Description</label><textarea id="newDescription" placeholder="Description du produit"></textarea>
+<label for="newPhoto">Photo du produit *</label><input id="newPhoto" type="file" accept="image/*">
+<button id="addButton" onclick="ajouter()">Ajouter le produit</button>
+<div id="addMessage" class="notice hidden"></div>
 </div>
 
-<div id="gestion" class="card" hidden>
-<h3>Ajouter un produit</h3>
-
-<input id="nom" placeholder="Nom du produit">
-<textarea id="description" placeholder="Description du produit"></textarea>
-
-<input id="prix" type="number" min="0" step="0.01" placeholder="Prix en euros">
-<input id="quantite" type="number" min="0" step="1" placeholder="Quantité">
-
-<select id="categorie">
-<option value="">Choisir une catégorie</option>
-<option>Jeux et jouets</option>
-<option>Multimédia</option>
-<option>Pop</option>
-<option>Accessoires</option>
-<option>GameBoy reconditionnées</option>
-<option>Déstockage</option>
-</select>
-
-<input id="photo" type="file" accept="image/*">
-
-<button onclick="ajouter()">Ajouter le produit</button>
-<p id="resultat"></p>
-<button onclick="deconnexion()">Déconnexion</button>
+<div class="card">
+<div class="section-title"><h2>Mon catalogue</h2><button class="secondary" onclick="chargerProduits()">Actualiser</button></div>
+<input id="search" placeholder="Rechercher un produit..." oninput="afficherProduits()">
+<div id="catalogMessage" class="notice hidden"></div>
+<div id="productList"></div>
 </div>
+
+<div class="card">
+<h2>Gestion des catégories</h2>
+<p class="small">Renommer une catégorie modifiera son intitulé sur tous les produits qui l'utilisent.</p>
+<label for="categoryOld">Catégorie à renommer</label>
+<select id="categoryOld"><option value="">Choisir une catégorie existante</option></select>
+<label for="categoryNew">Nouvel intitulé</label>
+<input id="categoryNew" placeholder="Nouveau nom de catégorie">
+<button onclick="renommerCategorie()">Renommer la catégorie</button>
+<div id="categoryMessage" class="notice hidden"></div>
+</div>
+</section>
+
+<section id="editPanel" class="card hidden">
+<div class="section-title"><h2>Modifier le produit</h2><button class="secondary" onclick="fermerEdition()">Fermer</button></div>
+<input id="editId" type="hidden">
+<label for="editName">Titre du produit</label><input id="editName" placeholder="Titre">
+<label for="editDescription">Description</label><textarea id="editDescription" placeholder="Description (laisser vide pour supprimer)"></textarea>
+<div class="grid">
+<div><label for="editPrice">Prix (€)</label><input id="editPrice" type="number" min="0" step="0.01" placeholder="Prix"></div>
+<div><label for="editQuantity">Quantité</label><input id="editQuantity" type="number" min="0" step="1" placeholder="Quantité"></div>
+</div>
+<label for="editCategory">Catégorie</label><input id="editCategory" list="categoryOptions" placeholder="Catégorie">
+<datalist id="categoryOptions"><option value="Jeux et jouets"><option value="Multimédia"><option value="Pop"><option value="Accessoires"><option value="GameBoy reconditionnées"><option value="Déstockage"></datalist>
+<hr>
+<h3>Photo</h3>
+<img id="editPhotoPreview" class="hidden" alt="Photo actuelle du produit">
+<p id="noPhotoText" class="small">Aucune photo enregistrée.</p>
+<label for="editPhoto">Choisir une nouvelle photo (facultatif)</label>
+<input id="editPhoto" type="file" accept="image/*">
+<div class="actions">
+<button class="secondary" onclick="supprimerPhoto()">Supprimer la photo</button>
+</div>
+<p class="small">Pour conserver la photo actuelle, ne sélectionne aucun nouveau fichier.</p>
+<button id="saveButton" onclick="enregistrerModification()">Enregistrer les modifications</button>
+<div id="editMessage" class="notice hidden"></div>
+</section>
 </main>
 
 <script>
-const SUPABASE_URL="https://infmpwfaogqmffzrnyis.supabase.co";
-const SUPABASE_KEY="sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL = "https://infmpwfaogqmffzrnyis.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const BUCKET = "Product-photos";
+let produits = [];
+let produitEnCours = null;
 
-async function connexion(){
- const {data,error}=await db.auth.signInWithPassword({
- email:document.getElementById("email").value,
- password:document.getElementById("password").value
- });
- document.getElementById("message").textContent=error?error.message:"Connexion réussie";
- if(!error) afficherGestion();
+function message(id, texte, type="") {
+  const el = document.getElementById(id);
+  el.textContent = texte;
+  el.className = "notice" + (type ? " " + type : "");
+  el.classList.remove("hidden");
 }
-
-function afficherGestion(){
- document.getElementById("login").hidden=true;
- document.getElementById("gestion").hidden=false;
+function cacherMessage(id) {
+  document.getElementById(id).classList.add("hidden");
 }
-
-async function ajouter(){
- const nom=document.getElementById("nom").value.trim();
- const description=document.getElementById("description").value.trim();
- const prix=Number(document.getElementById("prix").value);
- const quantite=Number(document.getElementById("quantite").value);
- const categorie=document.getElementById("categorie").value;
- const fichier=document.getElementById("photo").files[0];
- const resultat=document.getElementById("resultat");
-
- if(!nom || !categorie || !fichier ||
- !document.getElementById("prix").value ||
- !document.getElementById("quantite").value ||
- !Number.isFinite(prix) || prix<0 ||
- !Number.isInteger(quantite) || quantite<0){
- resultat.textContent="Merci de remplir les champs obligatoires.";
- return;
- }
-
- resultat.textContent="Envoi de la photo...";
-
- const chemin=crypto.randomUUID()+"-"+fichier.name.replace(/[^a-zA-Z0-9._-]/g,"");
-
- const upload=await db.storage.from("Product-photos").upload(chemin,fichier);
-
- if(upload.error){
- resultat.textContent="Erreur photo : "+upload.error.message;
- return;
- }
-
- const url=db.storage.from("Product-photos").getPublicUrl(chemin).data.publicUrl;
-
- const {error}=await db.from("products").insert({
- Name:nom,
- Description:description,
- Price:prix,
- Quantity:quantite,
- Category:categorie,
- Photo_url:url
- });
-
- if(error){
- resultat.textContent="Erreur produit : "+error.message;
- return;
- }
-
- resultat.textContent="Produit ajouté avec succès ! 🎉";
- document.getElementById("nom").value="";
- document.getElementById("description").value="";
- document.getElementById("prix").value="";
- document.getElementById("quantite").value="";
- document.getElementById("categorie").value="";
- document.getElementById("photo").value="";
+function afficherApp() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  chargerProduits();
 }
-
-async function deconnexion(){
- await db.auth.signOut();
- location.reload();
+async function connexion() {
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+  const {error} = await db.auth.signInWithPassword({
+    email: document.getElementById("email").value.trim(),
+    password: document.getElementById("password").value
+  });
+  button.disabled = false;
+  if (error) return message("loginMessage", "Connexion impossible : " + error.message, "error");
+  afficherApp();
 }
-
-db.auth.getSession().then(({data})=>{
- if(data.session) afficherGestion();
+async function deconnexion() {
+  await db.auth.signOut();
+  location.reload();
+}
+function cheminPhoto(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const marker = "/storage/v1/object/public/" + BUCKET + "/";
+    const index = parsed.pathname.indexOf(marker);
+    if (index === -1) return null;
+    return decodeURIComponent(parsed.pathname.slice(index + marker.length));
+  } catch(e) { return null; }
+}
+async function retirerFichier(url) {
+  const path = cheminPhoto(url);
+  if (!path) return;
+  const {error} = await db.storage.from(BUCKET).remove([path]);
+  if (error) console.warn("Photo non supprimée du stockage :", error.message);
+}
+async function chargerProduits() {
+  message("catalogMessage", "Chargement du catalogue...");
+  const {data, error} = await db.from("products").select("*").order("Name", {ascending:true});
+  if (error) {
+    produits = [];
+    afficherProduits();
+    return message("catalogMessage", "Impossible de charger les produits : " + error.message + "\nVérifie les autorisations de lecture de la table products dans Supabase.", "error");
+  }
+  produits = data || [];
+  cacherMessage("catalogMessage");
+  afficherProduits();
+  actualiserCategories();
+}
+function afficherProduits() {
+  const list = document.getElementById("productList");
+  const recherche = (document.getElementById("search").value || "").toLocaleLowerCase("fr");
+  const filtres = produits.filter(p => [p.Name,p.Description,p.Category].some(v => String(v ?? "").toLocaleLowerCase("fr").includes(recherche)));
+  if (!filtres.length) {
+    list.innerHTML = '<p class="muted">Aucun produit à afficher.</p>';
+    return;
+  }
+  list.innerHTML = "";
+  filtres.forEach(p => {
+    const card = document.createElement("article");
+    card.className = "product";
+    const img = document.createElement("img");
+    img.alt = p.Name || "Photo du produit";
+    img.src = p.Photo_url || "";
+    if (!p.Photo_url) img.style.visibility = "hidden";
+    const info = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = p.Name || "(Sans titre)";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `${p.Category || "Sans catégorie"} · ${p.Price ?? "Prix non renseigné"} € · Quantité : ${p.Quantity ?? "—"}`;
+    const desc = document.createElement("p");
+    desc.className = "small";
+    desc.textContent = p.Description || "";
+    info.append(title, meta, desc);
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const edit = document.createElement("button");
+    edit.textContent = "Modifier";
+    edit.onclick = () => ouvrirEdition(p);
+    const del = document.createElement("button");
+    del.textContent = "Supprimer le produit";
+    del.className = "danger";
+    del.onclick = () => supprimerProduit(p);
+    actions.append(edit, del);
+    card.append(img, info, actions);
+    list.append(card);
+  });
+}
+function actualiserCategories() {
+  const select = document.getElementById("categoryOld");
+  const current = select.value;
+  const categories = [...new Set(produits.map(p => p.Category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  select.innerHTML = '<option value="">Choisir une catégorie existante</option>';
+  categories.forEach(cat => {
+    const option = document.createElement("option");
+    option.value = cat;
+    option.textContent = cat;
+    select.append(option);
+  });
+  if (categories.includes(current)) select.value = current;
+}
+function ouvrirEdition(p) {
+  produitEnCours = p;
+  document.getElementById("editId").value = p.id;
+  document.getElementById("editName").value = p.Name ?? "";
+  document.getElementById("editDescription").value = p.Description ?? "";
+  document.getElementById("editPrice").value = p.Price ?? "";
+  document.getElementById("editQuantity").value = p.Quantity ?? "";
+  document.getElementById("editCategory").value = p.Category ?? "";
+  document.getElementById("editPhoto").value = "";
+  const preview = document.getElementById("editPhotoPreview");
+  const noPhoto = document.getElementById("noPhotoText");
+  if (p.Photo_url) {
+    preview.src = p.Photo_url;
+    preview.classList.remove("hidden");
+    noPhoto.classList.add("hidden");
+  } else {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    noPhoto.classList.remove("hidden");
+  }
+  cacherMessage("editMessage");
+  document.getElementById("editPanel").classList.remove("hidden");
+  document.getElementById("editPanel").scrollIntoView({behavior:"smooth"});
+}
+function fermerEdition() {
+  document.getElementById("editPanel").classList.add("hidden");
+  produitEnCours = null;
+}
+async function enregistrerModification() {
+  if (!produitEnCours) return;
+  const name = document.getElementById("editName").value.trim();
+  const priceText = document.getElementById("editPrice").value;
+  const quantityText = document.getElementById("editQuantity").value;
+  const quantity = quantityText === "" ? null : Number(quantityText);
+  const price = priceText === "" ? null : Number(priceText);
+  if (price !== null && (!Number.isFinite(price) || price < 0)) return message("editMessage","Le prix doit être un nombre positif.","error");
+  if (quantity !== null && (!Number.isInteger(quantity) || quantity < 0)) return message("editMessage","La quantité doit être un nombre entier positif.","error");
+  const category = document.getElementById("editCategory").value.trim();
+  if (!name) return message("editMessage","Le titre ne peut pas être vide. Pour retirer un produit, utilise « Supprimer le produit ».","error");
+  if (!category) return message("editMessage","La catégorie ne peut pas être vide.","error");
+  const button = document.getElementById("saveButton");
+  button.disabled = true;
+  message("editMessage","Enregistrement en cours...");
+  let photoUrl = produitEnCours.Photo_url || null;
+  const file = document.getElementById("editPhoto").files[0];
+  let oldPhotoToRemove = null;
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"");
+    const path = crypto.randomUUID() + "-" + safeName;
+    const upload = await db.storage.from(BUCKET).upload(path,file);
+    if (upload.error) {
+      button.disabled = false;
+      return message("editMessage","Erreur lors de l'envoi de la photo : " + upload.error.message,"error");
+    }
+    photoUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    oldPhotoToRemove = produitEnCours.Photo_url;
+  }
+  const updates = {
+    Name:name,
+    Description:document.getElementById("editDescription").value.trim() || null,
+    Price:price,
+    Quantity:quantity,
+    Category:category,
+    Photo_url:photoUrl
+  };
+  const {error} = await db.from("products").update(updates).eq("id",produitEnCours.id);
+  button.disabled = false;
+  if (error) return message("editMessage","Erreur lors de la modification : " + error.message,"error");
+  if (oldPhotoToRemove) await retirerFichier(oldPhotoToRemove);
+  message("editMessage","Produit modifié avec succès !","success");
+  await chargerProduits();
+  const updated = produits.find(p => String(p.id) === String(produitEnCours.id));
+  if (updated) ouvrirEdition(updated);
+}
+async function supprimerPhoto() {
+  if (!produitEnCours || !produitEnCours.Photo_url) return message("editMessage","Ce produit n'a pas de photo à supprimer.","error");
+  if (!confirm("Supprimer uniquement la photo ? Le produit sera conservé.")) return;
+  const oldUrl = produitEnCours.Photo_url;
+  const {error} = await db.from("products").update({Photo_url:null}).eq("id",produitEnCours.id);
+  if (error) return message("editMessage","Impossible de retirer la photo : " + error.message,"error");
+  await retirerFichier(oldUrl);
+  produitEnCours.Photo_url = null;
+  document.getElementById("editPhotoPreview").classList.add("hidden");
+  document.getElementById("noPhotoText").classList.remove("hidden");
+  message("editMessage","Photo supprimée. Le produit est conservé.","success");
+  await chargerProduits();
+  const updated = produits.find(p => String(p.id) === String(produitEnCours.id));
+  if (updated) produitEnCours = updated;
+}
+async function supprimerProduit(p) {
+  if (!confirm(`Supprimer définitivement « ${p.Name || "ce produit"} » du catalogue ?`)) return;
+  const {error} = await db.from("products").delete().eq("id",p.id);
+  if (error) return message("catalogMessage","Impossible de supprimer le produit : " + error.message,"error");
+  if (p.Photo_url) await retirerFichier(p.Photo_url);
+  message("catalogMessage","Produit supprimé du catalogue.","success");
+  await chargerProduits();
+}
+async function ajouter() {
+  const name = document.getElementById("newName").value.trim();
+  const description = document.getElementById("newDescription").value.trim();
+  const priceText = document.getElementById("newPrice").value;
+  const quantityText = document.getElementById("newQuantity").value;
+  const category = document.getElementById("newCategory").value;
+  const file = document.getElementById("newPhoto").files[0];
+  const price = Number(priceText), quantity = Number(quantityText);
+  if (!name || !category || !file || priceText === "" || quantityText === "" || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 0)
+    return message("addMessage","Merci de remplir le titre, le prix, la quantité, la catégorie et la photo.","error");
+  const button = document.getElementById("addButton");
+  button.disabled = true;
+  message("addMessage","Envoi de la photo puis enregistrement du produit...");
+  const path = crypto.randomUUID() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g,"");
+  const upload = await db.storage.from(BUCKET).upload(path,file);
+  if (upload.error) {
+    button.disabled = false;
+    return message("addMessage","Erreur photo : " + upload.error.message,"error");
+  }
+  const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const {error} = await db.from("products").insert({
+    Name:name, Description:description || null, Price:price,
+    Quantity:quantity, Category:category, Photo_url:url
+  });
+  button.disabled = false;
+  if (error) {
+    message("addMessage","Erreur produit : " + error.message + "\nLa photo a été envoyée mais le produit n'a pas été enregistré. Tu peux réessayer après vérification.","error");
+    return;
+  }
+  ["newName","newDescription","newPrice","newQuantity","newCategory","newPhoto"].forEach(id=>document.getElementById(id).value="");
+  message("addMessage","Produit ajouté avec succès ! 🎉","success");
+  await chargerProduits();
+}
+async function renommerCategorie() {
+  const oldName = document.getElementById("categoryOld").value;
+  const newName = document.getElementById("categoryNew").value.trim();
+  if (!oldName) return message("categoryMessage","Choisis une catégorie à renommer.","error");
+  if (!newName) return message("categoryMessage","Saisis le nouvel intitulé.","error");
+  if (oldName === newName) return message("categoryMessage","Le nouvel intitulé est identique à l'ancien.","error");
+  if (!confirm(`Renommer « ${oldName} » en « ${newName} » pour tous les produits de cette catégorie ?`)) return;
+  const {error} = await db.from("products").update({Category:newName}).eq("Category",oldName);
+  if (error) return message("categoryMessage","Erreur lors du renommage : " + error.message,"error");
+  document.getElementById("categoryNew").value = "";
+  message("categoryMessage","Catégorie renommée avec succès !","success");
+  await chargerProduits();
+}
+db.auth.getSession().then(({data,error})=>{
+  if (error) return message("loginMessage","Erreur de session : " + error.message,"error");
+  if (data.session) afficherApp();
 });
 </script>
 </body>
