@@ -10,14 +10,15 @@
 body{font-family:Arial;background:#17121f;color:white;padding:20px}
 main{max-width:650px;margin:auto}
 h1{color:#c49aff}
-input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:0}
-button{background:#a66bea;color:white;font-weight:bold}
+input,button,textarea,select{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:0}
+button{background:#a66bea;color:white;font-weight:bold;cursor:pointer}
 .card{background:#292131;padding:20px;border-radius:14px;margin-top:20px}
+textarea{min-height:90px}
 </style>
 </head>
 <body>
 <main>
-<h1>ALIXRINE CONCEPT</h1>
+<h1>ALIXRINE CONCEPT 🦊</h1>
 <h2>Espace administrateur</h2>
 
 <div id="login" class="card">
@@ -29,11 +30,26 @@ button{background:#a66bea;color:white;font-weight:bold}
 </div>
 
 <div id="gestion" class="card" hidden>
-<h3>Gestion des produits</h3>
+<h3>Ajouter un produit</h3>
+
 <input id="nom" placeholder="Nom du produit">
-<input id="prix" type="number" placeholder="Prix en euros">
-<input id="quantite" type="number" placeholder="Quantité">
+<textarea id="description" placeholder="Description du produit"></textarea>
+
+<input id="prix" type="number" min="0" step="0.01" placeholder="Prix en euros">
+<input id="quantite" type="number" min="0" step="1" placeholder="Quantité">
+
+<select id="categorie">
+<option value="">Choisir une catégorie</option>
+<option>Jeux et jouets</option>
+<option>Multimédia</option>
+<option>Pop</option>
+<option>Accessoires</option>
+<option>GameBoy reconditionnées</option>
+<option>Déstockage</option>
+</select>
+
 <input id="photo" type="file" accept="image/*">
+
 <button onclick="ajouter()">Ajouter le produit</button>
 <p id="resultat"></p>
 <button onclick="deconnexion()">Déconnexion</button>
@@ -41,9 +57,9 @@ button{background:#a66bea;color:white;font-weight:bold}
 </main>
 
 <script>
-const SUPABASE_URL = "https://infmpwfaogqmffzrnyis.supabase.co";
-const SUPABASE_KEY = "sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
-const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL="https://infmpwfaogqmffzrnyis.supabase.co";
+const SUPABASE_KEY="sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 async function connexion(){
  const {data,error}=await db.auth.signInWithPassword({
@@ -61,25 +77,56 @@ function afficherGestion(){
 
 async function ajouter(){
  const nom=document.getElementById("nom").value.trim();
+ const description=document.getElementById("description").value.trim();
  const prix=Number(document.getElementById("prix").value);
  const quantite=Number(document.getElementById("quantite").value);
+ const categorie=document.getElementById("categorie").value;
  const fichier=document.getElementById("photo").files[0];
- if(!nom || !fichier || !Number.isFinite(prix) || prix<0 || !Number.isInteger(quantite) || quantite<0){
- document.getElementById("resultat").textContent="Vérifie les informations et choisis une photo.";
+ const resultat=document.getElementById("resultat");
+
+ if(!nom || !categorie || !fichier ||
+ !document.getElementById("prix").value ||
+ !document.getElementById("quantite").value ||
+ !Number.isFinite(prix) || prix<0 ||
+ !Number.isInteger(quantite) || quantite<0){
+ resultat.textContent="Merci de remplir les champs obligatoires.";
  return;
  }
- const extension=fichier.name.split(".").pop().replace(/[^a-zA-Z0-9]/g,"");
- const chemin=crypto.randomUUID()+"."+extension;
+
+ resultat.textContent="Envoi de la photo...";
+
+ const chemin=crypto.randomUUID()+"-"+fichier.name.replace(/[^a-zA-Z0-9._-]/g,"");
+
  const upload=await db.storage.from("Product-photos").upload(chemin,fichier);
+
  if(upload.error){
- document.getElementById("resultat").textContent=upload.error.message;
+ resultat.textContent="Erreur photo : "+upload.error.message;
  return;
  }
+
  const url=db.storage.from("Product-photos").getPublicUrl(chemin).data.publicUrl;
- const {error}=await db.from("produits").insert({
- nom:nom,prix:prix,quantite:quantite,photo:url
+
+ const {error}=await db.from("products").insert({
+ Name:nom,
+ Description:description,
+ Price:prix,
+ Quantity:quantite,
+ Category:categorie,
+ Photo_url:url
  });
- document.getElementById("resultat").textContent=error?error.message:"Produit ajouté !";
+
+ if(error){
+ resultat.textContent="Erreur produit : "+error.message;
+ return;
+ }
+
+ resultat.textContent="Produit ajouté avec succès ! 🎉";
+ document.getElementById("nom").value="";
+ document.getElementById("description").value="";
+ document.getElementById("prix").value="";
+ document.getElementById("quantite").value="";
+ document.getElementById("categorie").value="";
+ document.getElementById("photo").value="";
 }
 
 async function deconnexion(){
