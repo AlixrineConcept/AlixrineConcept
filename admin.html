@@ -1,391 +1,336 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Administration - ALIXRINE CONCEPT</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root{color-scheme:dark;--bg:#17121f;--panel:#292131;--panel2:#211a29;--accent:#a66bea;--accent2:#c49aff;--text:#fff;--muted:#c9bdD4;--danger:#d95c72;--line:#493a55}
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);padding:16px;margin:0}
-main{max-width:900px;margin:auto}
-h1{color:var(--accent2);margin-bottom:4px}
-h2,h3{margin-top:0}
-p{line-height:1.45}
-.small,.muted{color:var(--muted);font-size:.9rem}
-.card{background:var(--panel);padding:18px;border-radius:14px;margin:16px 0}
-input,button,textarea,select{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid var(--line)}
-input,textarea,select{background:var(--panel2);color:white}
-textarea{min-height:90px;resize:vertical}
-button{background:var(--accent);color:white;border:0;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55;cursor:not-allowed}
-button.secondary{background:#554765}
-button.danger{background:#a83d54}
-button.light{background:#3b3045}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.actions button{flex:1;min-width:120px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.product{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:start;background:var(--panel2);padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
-.product img{width:100px;height:100px;object-fit:cover;border-radius:8px;background:#17121f}
-.product h3{margin:0 0 6px;overflow-wrap:anywhere}
-.product .meta{font-size:.9rem;color:var(--muted);line-height:1.5}
-.product .actions{grid-column:1/-1}
-.product .actions button{min-width:100px}
-.hidden{display:none!important}
-.notice{padding:10px 12px;border-radius:8px;background:#392c47;margin:10px 0;white-space:pre-wrap}
-.notice.error{background:#572b39}
-.notice.success{background:#234735}
-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-label{display:block;font-size:.9rem;color:var(--muted);margin-top:8px}
-.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.section-title button{width:auto;padding:9px 14px}
-#productList{margin-top:12px}
-#editPhotoPreview{max-width:140px;max-height:140px;object-fit:contain;display:block;border-radius:8px;margin:8px 0}
-@media(max-width:480px){body{padding:10px}.card{padding:14px}.product{grid-template-columns:78px 1fr;gap:10px}.product img{width:78px;height:78px}.actions button{min-width:100%}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administration — ALIXRINE CONCEPT</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--violet:#7c3aed;--dark:#171321;--muted:#716b7b;--line:#e8e3ef;--bg:#f7f5fa}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--dark);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    header{background:#171321;color:#fff;padding:22px 18px;border-bottom:4px solid var(--violet)}
+    header .inner,main{max-width:1050px;margin:auto} h1{font-size:22px;margin:0} header p{margin:4px 0 0;color:#d9d2e4}
+    main{padding:22px 15px 50px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 18px;box-shadow:0 5px 18px #24133b0a}
+    h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    label{display:block;font-weight:650;font-size:13px;margin:0 0 5px}
+    input,textarea,select{width:100%;border:1px solid #d9d2e2;border-radius:9px;padding:11px 12px;font:inherit;background:#fff;color:var(--dark)}
+    textarea{min-height:90px;resize:vertical}.field{min-width:0}.full{grid-column:1/-1}
+    button{border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:700;cursor:pointer;background:var(--violet);color:#fff}
+    button.secondary{background:#eee9f5;color:#342744}button.danger{background:#b42336}button.small{padding:7px 10px;font-size:13px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}
+    .hidden{display:none!important}.status{padding:10px 12px;border-radius:9px;margin:12px 0;background:#f0ebf8;color:#39245a;white-space:pre-wrap}
+    .status.error{background:#fff0f0;color:#9a1d2b}.status.success{background:#eaf8ef;color:#176b37}
+    .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+    .toolbar input{max-width:360px}.product{display:grid;grid-template-columns:105px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+    .product img{width:105px;height:105px;object-fit:cover;border-radius:10px;background:#eee}
+    .product h3{margin:0 0 8px;font-size:16px}.product .editgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .product .editgrid .full{grid-column:1/-1}.product .actions{margin-top:9px}
+    .category-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
+    .category-row strong{min-width:120px;flex:1}.category-row input{max-width:260px}
+    .preview{max-width:120px;max-height:120px;object-fit:cover;border-radius:8px;margin-top:8px}
+    @media(max-width:620px){.grid{grid-template-columns:1fr}.product{grid-template-columns:78px 1fr;gap:10px}.product img{width:78px;height:78px}.product .editgrid{grid-template-columns:1fr}.product .editgrid .full{grid-column:auto}.product .editgrid label{font-size:12px}}
+  </style>
 </head>
 <body>
+<header><div class="inner"><h1>🦊 ALIXRINE CONCEPT</h1><p>Espace administration de la boutique</p></div></header>
 <main>
-<h1>ALIXRINE CONCEPT 🦊</h1>
-<p class="muted">Administration de la boutique</p>
+  <section id="loginPanel" class="panel">
+    <h2>Connexion administrateur</h2>
+    <div class="grid">
+      <div class="field"><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="username"></div>
+      <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="actions"><button id="loginBtn">Se connecter</button></div>
+    <div id="loginStatus" class="status hidden"></div>
+  </section>
 
-<section id="login" class="card">
-<h2>Connexion administrateur</h2>
-<label for="email">Adresse e-mail</label>
-<input id="email" type="email" autocomplete="username" placeholder="Adresse e-mail">
-<label for="password">Mot de passe</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe">
-<button id="loginButton" onclick="connexion()">Se connecter</button>
-<div id="loginMessage" class="notice hidden"></div>
-</section>
+  <div id="adminArea" class="hidden">
+    <div class="toolbar"><span class="muted">Connecté à l'espace de gestion</span><button id="logoutBtn" class="secondary">Déconnexion</button></div>
 
-<section id="app" class="hidden">
-<div class="card">
-<div class="section-title"><h2>Ajouter un produit</h2><button class="secondary" onclick="deconnexion()">Déconnexion</button></div>
-<div class="grid">
-<div><label for="newName">Titre du produit *</label><input id="newName" placeholder="Nom du produit"></div>
-<div><label for="newPrice">Prix (€) *</label><input id="newPrice" type="number" min="0" step="0.01" placeholder="Ex. 15"></div>
-<div><label for="newQuantity">Quantité *</label><input id="newQuantity" type="number" min="0" step="1" placeholder="Ex. 2"></div>
-<div><label for="newCategory">Catégorie *</label><select id="newCategory"><option value="">Choisir une catégorie</option><option>Jeux et jouets</option><option>Multimédia</option><option>Pop</option><option>Accessoires</option><option>GameBoy reconditionnées</option><option>Déstockage</option></select></div>
-</div>
-<label for="newDescription">Description</label><textarea id="newDescription" placeholder="Description du produit"></textarea>
-<label for="newPhoto">Photo du produit *</label><input id="newPhoto" type="file" accept="image/*">
-<button id="addButton" onclick="ajouter()">Ajouter le produit</button>
-<div id="addMessage" class="notice hidden"></div>
-</div>
+    <section class="panel">
+      <h2>➕ Ajouter un produit</h2>
+      <form id="addForm">
+        <div class="grid">
+          <div class="field"><label for="newName">Titre du produit *</label><input id="newName" required maxlength="160"></div>
+          <div class="field"><label for="newCategory">Catégorie *</label><input id="newCategory" list="categoryOptions" required placeholder="Ex. Jeux / jouets"><datalist id="categoryOptions"></datalist></div>
+          <div class="field"><label for="newPrice">Prix (€) *</label><input id="newPrice" type="number" min="0" step="0.01" required></div>
+          <div class="field"><label for="newQuantity">Quantité *</label><input id="newQuantity" type="number" min="0" step="1" value="1" required></div>
+          <div class="field full"><label for="newDescription">Description</label><textarea id="newDescription"></textarea></div>
+          <div class="field full"><label for="newPhoto">Photo du produit *</label><input id="newPhoto" type="file" accept="image/*" required><p class="muted">Choisis une photo depuis ton téléphone.</p></div>
+        </div>
+        <div class="actions"><button id="addBtn" type="submit">Ajouter le produit</button></div>
+      </form>
+      <div id="addStatus" class="status hidden"></div>
+    </section>
 
-<div class="card">
-<div class="section-title"><h2>Mon catalogue</h2><button class="secondary" onclick="chargerProduits()">Actualiser</button></div>
-<input id="search" placeholder="Rechercher un produit..." oninput="afficherProduits()">
-<div id="catalogMessage" class="notice hidden"></div>
-<div id="productList"></div>
-</div>
+    <section class="panel">
+      <h2>🏷️ Gérer les catégories</h2>
+      <p class="muted">Tu peux renommer une catégorie ou la supprimer. Si tu la supprimes, les produits concernés resteront dans la boutique, mais sans catégorie.</p>
+      <div id="categoriesList"></div>
+      <div id="categoryStatus" class="status hidden"></div>
+    </section>
 
-<div class="card">
-<h2>Gestion des catégories</h2>
-<p class="small">Renommer une catégorie modifiera son intitulé sur tous les produits qui l'utilisent.</p>
-<label for="categoryOld">Catégorie à renommer</label>
-<select id="categoryOld"><option value="">Choisir une catégorie existante</option></select>
-<label for="categoryNew">Nouvel intitulé</label>
-<input id="categoryNew" placeholder="Nouveau nom de catégorie">
-<button onclick="renommerCategorie()">Renommer la catégorie</button>
-<div id="categoryMessage" class="notice hidden"></div>
-</div>
-</section>
-
-<section id="editPanel" class="card hidden">
-<div class="section-title"><h2>Modifier le produit</h2><button class="secondary" onclick="fermerEdition()">Fermer</button></div>
-<input id="editId" type="hidden">
-<label for="editName">Titre du produit</label><input id="editName" placeholder="Titre">
-<label for="editDescription">Description</label><textarea id="editDescription" placeholder="Description (laisser vide pour supprimer)"></textarea>
-<div class="grid">
-<div><label for="editPrice">Prix (€)</label><input id="editPrice" type="number" min="0" step="0.01" placeholder="Prix"></div>
-<div><label for="editQuantity">Quantité</label><input id="editQuantity" type="number" min="0" step="1" placeholder="Quantité"></div>
-</div>
-<label for="editCategory">Catégorie</label><input id="editCategory" list="categoryOptions" placeholder="Catégorie">
-<datalist id="categoryOptions"><option value="Jeux et jouets"><option value="Multimédia"><option value="Pop"><option value="Accessoires"><option value="GameBoy reconditionnées"><option value="Déstockage"></datalist>
-<hr>
-<h3>Photo</h3>
-<img id="editPhotoPreview" class="hidden" alt="Photo actuelle du produit">
-<p id="noPhotoText" class="small">Aucune photo enregistrée.</p>
-<label for="editPhoto">Choisir une nouvelle photo (facultatif)</label>
-<input id="editPhoto" type="file" accept="image/*">
-<div class="actions">
-<button class="secondary" onclick="supprimerPhoto()">Supprimer la photo</button>
-</div>
-<p class="small">Pour conserver la photo actuelle, ne sélectionne aucun nouveau fichier.</p>
-<button id="saveButton" onclick="enregistrerModification()">Enregistrer les modifications</button>
-<div id="editMessage" class="notice hidden"></div>
-</section>
+    <section class="panel">
+      <div class="toolbar"><h2 style="margin:0">📦 Produits de la boutique</h2><input id="search" type="search" placeholder="Rechercher un produit ou une catégorie…"></div>
+      <div id="productsList"><p class="muted">Chargement…</p></div>
+      <div id="productsStatus" class="status hidden"></div>
+    </section>
+  </div>
 </main>
-
 <script>
-const SUPABASE_URL = "https://infmpwfaogqmffzrnyis.supabase.co";
-const SUPABASE_KEY = "sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const BUCKET = "Product-photos";
-let produits = [];
-let produitEnCours = null;
+(() => {
+  const SUPABASE_URL = "https://infmpwfaogqmffzrnyis.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD";
+  const BUCKET = "Product-photos";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function message(id, texte, type="") {
-  const el = document.getElementById(id);
-  el.textContent = texte;
-  el.className = "notice" + (type ? " " + type : "");
-  el.classList.remove("hidden");
-}
-function cacherMessage(id) {
-  document.getElementById(id).classList.add("hidden");
-}
-function afficherApp() {
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-  chargerProduits();
-}
-async function connexion() {
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-  const {error} = await db.auth.signInWithPassword({
-    email: document.getElementById("email").value.trim(),
-    password: document.getElementById("password").value
-  });
-  button.disabled = false;
-  if (error) return message("loginMessage", "Connexion impossible : " + error.message, "error");
-  afficherApp();
-}
-async function deconnexion() {
-  await db.auth.signOut();
-  location.reload();
-}
-function cheminPhoto(url) {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
+  const $ = id => document.getElementById(id);
+  let products = [];
+
+  function showStatus(id, message, type = "") {
+    const el = $(id);
+    el.textContent = message;
+    el.className = "status" + (type ? " " + type : "");
+    el.classList.remove("hidden");
+  }
+  function hideStatus(id) { $(id).classList.add("hidden"); }
+  function safeText(value) { return value == null ? "" : String(value); }
+  function escapeHtml(value) {
+    return safeText(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function fileName(file) {
+    const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+    return crypto.randomUUID() + "." + (ext || "jpg");
+  }
+  function storagePathFromUrl(url) {
+    if (!url) return null;
     const marker = "/storage/v1/object/public/" + BUCKET + "/";
-    const index = parsed.pathname.indexOf(marker);
-    if (index === -1) return null;
-    return decodeURIComponent(parsed.pathname.slice(index + marker.length));
-  } catch(e) { return null; }
-}
-async function retirerFichier(url) {
-  const path = cheminPhoto(url);
-  if (!path) return;
-  const {error} = await db.storage.from(BUCKET).remove([path]);
-  if (error) console.warn("Photo non supprimée du stockage :", error.message);
-}
-async function chargerProduits() {
-  message("catalogMessage", "Chargement du catalogue...");
-  const {data, error} = await db.from("products").select("*").order("Name", {ascending:true});
-  if (error) {
-    produits = [];
-    afficherProduits();
-    return message("catalogMessage", "Impossible de charger les produits : " + error.message + "\nVérifie les autorisations de lecture de la table products dans Supabase.", "error");
+    const index = url.indexOf(marker);
+    if (index < 0) return null;
+    try { return decodeURIComponent(url.slice(index + marker.length).split("?")[0]); }
+    catch { return url.slice(index + marker.length).split("?")[0]; }
   }
-  produits = data || [];
-  cacherMessage("catalogMessage");
-  afficherProduits();
-  actualiserCategories();
-}
-function afficherProduits() {
-  const list = document.getElementById("productList");
-  const recherche = (document.getElementById("search").value || "").toLocaleLowerCase("fr");
-  const filtres = produits.filter(p => [p.Name,p.Description,p.Category].some(v => String(v ?? "").toLocaleLowerCase("fr").includes(recherche)));
-  if (!filtres.length) {
-    list.innerHTML = '<p class="muted">Aucun produit à afficher.</p>';
-    return;
+  async function uploadPhoto(file) {
+    const path = fileName(file);
+    const { error } = await db.storage.from(BUCKET).upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || undefined });
+    if (error) throw error;
+    const { data } = db.storage.from(BUCKET).getPublicUrl(path);
+    return data.publicUrl;
   }
-  list.innerHTML = "";
-  filtres.forEach(p => {
-    const card = document.createElement("article");
-    card.className = "product";
-    const img = document.createElement("img");
-    img.alt = p.Name || "Photo du produit";
-    img.src = p.Photo_url || "";
-    if (!p.Photo_url) img.style.visibility = "hidden";
-    const info = document.createElement("div");
-    const title = document.createElement("h3");
-    title.textContent = p.Name || "(Sans titre)";
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.textContent = `${p.Category || "Sans catégorie"} · ${p.Price ?? "Prix non renseigné"} € · Quantité : ${p.Quantity ?? "—"}`;
-    const desc = document.createElement("p");
-    desc.className = "small";
-    desc.textContent = p.Description || "";
-    info.append(title, meta, desc);
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    const edit = document.createElement("button");
-    edit.textContent = "Modifier";
-    edit.onclick = () => ouvrirEdition(p);
-    const del = document.createElement("button");
-    del.textContent = "Supprimer le produit";
-    del.className = "danger";
-    del.onclick = () => supprimerProduit(p);
-    actions.append(edit, del);
-    card.append(img, info, actions);
-    list.append(card);
-  });
-}
-function actualiserCategories() {
-  const select = document.getElementById("categoryOld");
-  const current = select.value;
-  const categories = [...new Set(produits.map(p => p.Category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
-  select.innerHTML = '<option value="">Choisir une catégorie existante</option>';
-  categories.forEach(cat => {
-    const option = document.createElement("option");
-    option.value = cat;
-    option.textContent = cat;
-    select.append(option);
-  });
-  if (categories.includes(current)) select.value = current;
-}
-function ouvrirEdition(p) {
-  produitEnCours = p;
-  document.getElementById("editId").value = p.id;
-  document.getElementById("editName").value = p.Name ?? "";
-  document.getElementById("editDescription").value = p.Description ?? "";
-  document.getElementById("editPrice").value = p.Price ?? "";
-  document.getElementById("editQuantity").value = p.Quantity ?? "";
-  document.getElementById("editCategory").value = p.Category ?? "";
-  document.getElementById("editPhoto").value = "";
-  const preview = document.getElementById("editPhotoPreview");
-  const noPhoto = document.getElementById("noPhotoText");
-  if (p.Photo_url) {
-    preview.src = p.Photo_url;
-    preview.classList.remove("hidden");
-    noPhoto.classList.add("hidden");
-  } else {
-    preview.removeAttribute("src");
-    preview.classList.add("hidden");
-    noPhoto.classList.remove("hidden");
+  async function removePhoto(url) {
+    const path = storagePathFromUrl(url);
+    if (!path) return;
+    const { error } = await db.storage.from(BUCKET).remove([path]);
+    if (error) console.warn("Suppression de la photo dans le stockage :", error.message);
   }
-  cacherMessage("editMessage");
-  document.getElementById("editPanel").classList.remove("hidden");
-  document.getElementById("editPanel").scrollIntoView({behavior:"smooth"});
-}
-function fermerEdition() {
-  document.getElementById("editPanel").classList.add("hidden");
-  produitEnCours = null;
-}
-async function enregistrerModification() {
-  if (!produitEnCours) return;
-  const name = document.getElementById("editName").value.trim();
-  const priceText = document.getElementById("editPrice").value;
-  const quantityText = document.getElementById("editQuantity").value;
-  const quantity = quantityText === "" ? null : Number(quantityText);
-  const price = priceText === "" ? null : Number(priceText);
-  if (price !== null && (!Number.isFinite(price) || price < 0)) return message("editMessage","Le prix doit être un nombre positif.","error");
-  if (quantity !== null && (!Number.isInteger(quantity) || quantity < 0)) return message("editMessage","La quantité doit être un nombre entier positif.","error");
-  const category = document.getElementById("editCategory").value.trim();
-  if (!name) return message("editMessage","Le titre ne peut pas être vide. Pour retirer un produit, utilise « Supprimer le produit ».","error");
-  if (!category) return message("editMessage","La catégorie ne peut pas être vide.","error");
-  const button = document.getElementById("saveButton");
-  button.disabled = true;
-  message("editMessage","Enregistrement en cours...");
-  let photoUrl = produitEnCours.Photo_url || null;
-  const file = document.getElementById("editPhoto").files[0];
-  let oldPhotoToRemove = null;
-  if (file) {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"");
-    const path = crypto.randomUUID() + "-" + safeName;
-    const upload = await db.storage.from(BUCKET).upload(path,file);
-    if (upload.error) {
-      button.disabled = false;
-      return message("editMessage","Erreur lors de l'envoi de la photo : " + upload.error.message,"error");
+
+  async function loadProducts() {
+    showStatus("productsStatus", "Chargement des produits…");
+    const { data, error } = await db.from("products").select("*").order("name", { ascending: true });
+    if (error) {
+      showStatus("productsStatus", "Impossible de charger les produits : " + error.message, "error");
+      $("productsList").innerHTML = "";
+      return;
     }
-    photoUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-    oldPhotoToRemove = produitEnCours.Photo_url;
+    products = data || [];
+    renderProducts();
+    renderCategories();
+    hideStatus("productsStatus");
   }
-  const updates = {
-    Name:name,
-    Description:document.getElementById("editDescription").value.trim() || null,
-    Price:price,
-    Quantity:quantity,
-    Category:category,
-    Photo_url:photoUrl
-  };
-  const {error} = await db.from("products").update(updates).eq("id",produitEnCours.id);
-  button.disabled = false;
-  if (error) return message("editMessage","Erreur lors de la modification : " + error.message,"error");
-  if (oldPhotoToRemove) await retirerFichier(oldPhotoToRemove);
-  message("editMessage","Produit modifié avec succès !","success");
-  await chargerProduits();
-  const updated = produits.find(p => String(p.id) === String(produitEnCours.id));
-  if (updated) ouvrirEdition(updated);
-}
-async function supprimerPhoto() {
-  if (!produitEnCours || !produitEnCours.Photo_url) return message("editMessage","Ce produit n'a pas de photo à supprimer.","error");
-  if (!confirm("Supprimer uniquement la photo ? Le produit sera conservé.")) return;
-  const oldUrl = produitEnCours.Photo_url;
-  const {error} = await db.from("products").update({Photo_url:null}).eq("id",produitEnCours.id);
-  if (error) return message("editMessage","Impossible de retirer la photo : " + error.message,"error");
-  await retirerFichier(oldUrl);
-  produitEnCours.Photo_url = null;
-  document.getElementById("editPhotoPreview").classList.add("hidden");
-  document.getElementById("noPhotoText").classList.remove("hidden");
-  message("editMessage","Photo supprimée. Le produit est conservé.","success");
-  await chargerProduits();
-  const updated = produits.find(p => String(p.id) === String(produitEnCours.id));
-  if (updated) produitEnCours = updated;
-}
-async function supprimerProduit(p) {
-  if (!confirm(`Supprimer définitivement « ${p.Name || "ce produit"} » du catalogue ?`)) return;
-  const {error} = await db.from("products").delete().eq("id",p.id);
-  if (error) return message("catalogMessage","Impossible de supprimer le produit : " + error.message,"error");
-  if (p.Photo_url) await retirerFichier(p.Photo_url);
-  message("catalogMessage","Produit supprimé du catalogue.","success");
-  await chargerProduits();
-}
-async function ajouter() {
-  const name = document.getElementById("newName").value.trim();
-  const description = document.getElementById("newDescription").value.trim();
-  const priceText = document.getElementById("newPrice").value;
-  const quantityText = document.getElementById("newQuantity").value;
-  const category = document.getElementById("newCategory").value;
-  const file = document.getElementById("newPhoto").files[0];
-  const price = Number(priceText), quantity = Number(quantityText);
-  if (!name || !category || !file || priceText === "" || quantityText === "" || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 0)
-    return message("addMessage","Merci de remplir le titre, le prix, la quantité, la catégorie et la photo.","error");
-  const button = document.getElementById("addButton");
-  button.disabled = true;
-  message("addMessage","Envoi de la photo puis enregistrement du produit...");
-  const path = crypto.randomUUID() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g,"");
-  const upload = await db.storage.from(BUCKET).upload(path,file);
-  if (upload.error) {
-    button.disabled = false;
-    return message("addMessage","Erreur photo : " + upload.error.message,"error");
+
+  function renderProducts() {
+    const query = $("search").value.trim().toLocaleLowerCase("fr");
+    const filtered = products.filter(p =>
+      [p.name, p.description, p.category].some(v => safeText(v).toLocaleLowerCase("fr").includes(query))
+    );
+    if (!filtered.length) {
+      $("productsList").innerHTML = '<p class="muted">Aucun produit trouvé.</p>';
+      return;
+    }
+    $("productsList").innerHTML = filtered.map(p => `
+      <article class="product" data-id="${escapeHtml(p.id)}">
+        <div>
+          ${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}" alt="${escapeHtml(p.name)}">` : '<div class="muted">Sans photo</div>'}
+          <label style="margin-top:8px">Remplacer la photo</label>
+          <input class="photo-input" type="file" accept="image/*" aria-label="Remplacer la photo de ${escapeHtml(p.name)}">
+          ${p.photo_url ? '<button class="small danger remove-photo" type="button" style="margin-top:7px">Supprimer la photo</button>' : ""}
+        </div>
+        <div>
+          <h3>${escapeHtml(p.name)}</h3>
+          <div class="editgrid">
+            <div><label>Titre</label><input class="edit-name" value="${escapeHtml(p.name)}" maxlength="160"></div>
+            <div><label>Catégorie</label><input class="edit-category" list="categoryOptions" value="${escapeHtml(p.category)}"></div>
+            <div><label>Prix (€)</label><input class="edit-price" type="number" min="0" step="0.01" value="${escapeHtml(p.price)}"></div>
+            <div><label>Quantité</label><input class="edit-quantity" type="number" min="0" step="1" value="${escapeHtml(p.quantity)}"></div>
+            <div class="full"><label>Description</label><textarea class="edit-description">${escapeHtml(p.description)}</textarea></div>
+          </div>
+          <div class="actions">
+            <button class="small save-product" type="button">Enregistrer les modifications</button>
+            <button class="small danger delete-product" type="button">Supprimer le produit</button>
+          </div>
+        </div>
+      </article>
+    `).join("");
+
+    $("productsList").querySelectorAll(".product").forEach(card => {
+      const id = card.dataset.id;
+      card.querySelector(".save-product").addEventListener("click", () => saveProduct(card, id));
+      card.querySelector(".delete-product").addEventListener("click", () => deleteProduct(id));
+      const photoInput = card.querySelector(".photo-input");
+      photoInput.addEventListener("change", () => replacePhoto(id, photoInput.files[0]));
+      const removeButton = card.querySelector(".remove-photo");
+      if (removeButton) removeButton.addEventListener("click", () => deleteProductPhoto(id));
+    });
   }
-  const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-  const {error} = await db.from("products").insert({
-    Name:name, Description:description || null, Price:price,
-    Quantity:quantity, Category:category, Photo_url:url
+
+  async function saveProduct(card, id) {
+    const name = card.querySelector(".edit-name").value.trim();
+    const category = card.querySelector(".edit-category").value.trim();
+    const price = Number(card.querySelector(".edit-price").value);
+    const quantity = Number(card.querySelector(".edit-quantity").value);
+    const description = card.querySelector(".edit-description").value.trim();
+    if (!name || !category || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 0) {
+      showStatus("productsStatus", "Vérifie le titre, la catégorie, le prix et la quantité.", "error");
+      return;
+    }
+    const { error } = await db.from("products").update({ name, description, price, quantity, category }).eq("id", id);
+    if (error) { showStatus("productsStatus", "Erreur de modification : " + error.message, "error"); return; }
+    showStatus("productsStatus", "Produit modifié avec succès.", "success");
+    await loadProducts();
+  }
+
+  async function replacePhoto(id, file) {
+    if (!file) return;
+    const product = products.find(p => String(p.id) === String(id));
+    try {
+      const url = await uploadPhoto(file);
+      const { error } = await db.from("products").update({ photo_url: url }).eq("id", id);
+      if (error) { await removePhoto(url); throw error; }
+      if (product && product.photo_url) await removePhoto(product.photo_url);
+      showStatus("productsStatus", "Photo remplacée avec succès.", "success");
+      await loadProducts();
+    } catch (error) {
+      showStatus("productsStatus", "Erreur lors du remplacement de la photo : " + error.message, "error");
+    }
+  }
+
+  async function deleteProductPhoto(id) {
+    const product = products.find(p => String(p.id) === String(id));
+    if (!product || !product.photo_url) return;
+    if (!confirm("Supprimer uniquement la photo de ce produit ? Le produit sera conservé.")) return;
+    const { error } = await db.from("products").update({ photo_url: null }).eq("id", id);
+    if (error) { showStatus("productsStatus", "Erreur : " + error.message, "error"); return; }
+    await removePhoto(product.photo_url);
+    showStatus("productsStatus", "Photo supprimée. Le produit est conservé.", "success");
+    await loadProducts();
+  }
+
+  async function deleteProduct(id) {
+    const product = products.find(p => String(p.id) === String(id));
+    if (!confirm("Supprimer définitivement « " + (product?.name || "ce produit") + " » ?")) return;
+    const { error } = await db.from("products").delete().eq("id", id);
+    if (error) { showStatus("productsStatus", "Erreur de suppression : " + error.message, "error"); return; }
+    if (product?.photo_url) await removePhoto(product.photo_url);
+    showStatus("productsStatus", "Produit supprimé.", "success");
+    await loadProducts();
+  }
+
+  function renderCategories() {
+    const categories = [...new Set(products.map(p => safeText(p.category).trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, "fr"));
+    $("categoryOptions").innerHTML = categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join("");
+    if (!categories.length) {
+      $("categoriesList").innerHTML = '<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
+      return;
+    }
+    $("categoriesList").innerHTML = categories.map((c, i) => `
+      <div class="category-row">
+        <strong>${escapeHtml(c)}</strong>
+        <input aria-label="Nouveau nom pour ${escapeHtml(c)}" class="category-new-name" value="${escapeHtml(c)}">
+        <button class="small rename-category" type="button" data-old="${escapeHtml(c)}">Renommer</button>
+        <button class="small danger delete-category" type="button" data-old="${escapeHtml(c)}">Supprimer</button>
+      </div>
+    `).join("");
+    $("categoriesList").querySelectorAll(".category-row").forEach(row => {
+      const oldName = row.querySelector(".rename-category").dataset.old;
+      row.querySelector(".rename-category").addEventListener("click", () => renameCategory(oldName, row.querySelector(".category-new-name").value.trim()));
+      row.querySelector(".delete-category").addEventListener("click", () => deleteCategory(oldName));
+    });
+  }
+
+  async function renameCategory(oldName, newName) {
+    if (!newName) { showStatus("categoryStatus", "Saisis un nom de catégorie.", "error"); return; }
+    if (oldName === newName) return;
+    const { error } = await db.from("products").update({ category: newName }).eq("category", oldName);
+    if (error) { showStatus("categoryStatus", "Erreur de renommage : " + error.message, "error"); return; }
+    showStatus("categoryStatus", "Catégorie renommée.", "success");
+    await loadProducts();
+  }
+
+  async function deleteCategory(name) {
+    if (!confirm("Supprimer la catégorie « " + name + " » ? Les produits seront conservés sans catégorie.")) return;
+    const { error } = await db.from("products").update({ category: "" }).eq("category", name);
+    if (error) { showStatus("categoryStatus", "Erreur de suppression : " + error.message, "error"); return; }
+    showStatus("categoryStatus", "Catégorie supprimée. Les produits ont été conservés.", "success");
+    await loadProducts();
+  }
+
+  $("loginBtn").addEventListener("click", async () => {
+    hideStatus("loginStatus");
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    if (error) { showStatus("loginStatus", "Connexion impossible : " + error.message, "error"); return; }
+    await showAdmin();
   });
-  button.disabled = false;
-  if (error) {
-    message("addMessage","Erreur produit : " + error.message + "\nLa photo a été envoyée mais le produit n'a pas été enregistré. Tu peux réessayer après vérification.","error");
-    return;
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    $("adminArea").classList.add("hidden");
+    $("loginPanel").classList.remove("hidden");
+  });
+
+  $("addForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    hideStatus("addStatus");
+    const name = $("newName").value.trim();
+    const category = $("newCategory").value.trim();
+    const description = $("newDescription").value.trim();
+    const price = Number($("newPrice").value);
+    const quantity = Number($("newQuantity").value);
+    const file = $("newPhoto").files[0];
+    if (!name || !category || !file || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 0) {
+      showStatus("addStatus", "Complète les champs obligatoires et vérifie le prix et la quantité.", "error");
+      return;
+    }
+    const button = $("addBtn");
+    button.disabled = true; button.textContent = "Ajout en cours…";
+    let photoUrl = null;
+    try {
+      photoUrl = await uploadPhoto(file);
+      const { error } = await db.from("products").insert([{ name, description, price, quantity, category, photo_url: photoUrl }]);
+      if (error) throw error;
+      $("addForm").reset();
+      $("newQuantity").value = 1;
+      showStatus("addStatus", "Produit ajouté avec succès !", "success");
+      await loadProducts();
+    } catch (error) {
+      if (photoUrl) await removePhoto(photoUrl);
+      showStatus("addStatus", "Impossible d'ajouter le produit : " + error.message, "error");
+    } finally {
+      button.disabled = false; button.textContent = "Ajouter le produit";
+    }
+  });
+
+  $("search").addEventListener("input", renderProducts);
+
+  async function showAdmin() {
+    $("loginPanel").classList.add("hidden");
+    $("adminArea").classList.remove("hidden");
+    await loadProducts();
   }
-  ["newName","newDescription","newPrice","newQuantity","newCategory","newPhoto"].forEach(id=>document.getElementById(id).value="");
-  message("addMessage","Produit ajouté avec succès ! 🎉","success");
-  await chargerProduits();
-}
-async function renommerCategorie() {
-  const oldName = document.getElementById("categoryOld").value;
-  const newName = document.getElementById("categoryNew").value.trim();
-  if (!oldName) return message("categoryMessage","Choisis une catégorie à renommer.","error");
-  if (!newName) return message("categoryMessage","Saisis le nouvel intitulé.","error");
-  if (oldName === newName) return message("categoryMessage","Le nouvel intitulé est identique à l'ancien.","error");
-  if (!confirm(`Renommer « ${oldName} » en « ${newName} » pour tous les produits de cette catégorie ?`)) return;
-  const {error} = await db.from("products").update({Category:newName}).eq("Category",oldName);
-  if (error) return message("categoryMessage","Erreur lors du renommage : " + error.message,"error");
-  document.getElementById("categoryNew").value = "";
-  message("categoryMessage","Catégorie renommée avec succès !","success");
-  await chargerProduits();
-}
-db.auth.getSession().then(({data,error})=>{
-  if (error) return message("loginMessage","Erreur de session : " + error.message,"error");
-  if (data.session) afficherApp();
-});
+
+  db.auth.getSession().then(({ data }) => {
+    if (data.session) showAdmin();
+  });
+})();
 </script>
 </body>
 </html>
