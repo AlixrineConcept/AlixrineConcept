@@ -1,41 +1,479 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration - ALIXRINE CONCEPT</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+</script>
 <style>
-:root{--violet:#8b5cf6;--dark:#171323;--bg:#f6f3fb;--line:#e4dcef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#241d30;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:980px;margin:auto;padding:20px}.top{background:linear-gradient(135deg,#21152f,#5b3188);color:white;padding:22px;border-radius:18px;margin-bottom:18px}.top h1{margin:0;font-size:1.55rem}.top p{margin:6px 0 0;color:#e8ddf8}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #2b15400a}.panel h2{margin:0 0 14px;font-size:1.2rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-weight:650;font-size:.92rem;margin:10px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #cfc4df;border-radius:10px;background:white;font:inherit}textarea{min-height:90px;resize:vertical}button{border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer;background:var(--violet);color:white;margin:8px 6px 0 0}button.secondary{background:#eee7f8;color:#42256b}button.danger{background:#b42336}button:disabled{opacity:.55;cursor:wait}.muted{color:#70677d;font-size:.9rem}.status{padding:10px 12px;border-radius:10px;background:#f0eafa;margin:10px 0;white-space:pre-wrap}.status.error{background:#fff0f0;color:#9b1c1c}.status.good{background:#edfff3;color:#176b35}.product{display:grid;grid-template-columns:86px 1fr;gap:12px;border-top:1px solid var(--line);padding:14px 0}.product img{width:86px;height:86px;object-fit:cover;border-radius:10px;background:#eee}.product h3{margin:0 0 4px;font-size:1rem}.product p{margin:3px 0}.actions button{font-size:.86rem;padding:8px 10px}.catrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}.hidden{display:none!important}.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}@media(max-width:600px){.grid{grid-template-columns:1fr}.wrap{padding:12px}.panel{padding:14px}.top{padding:18px}}
-</style></head><body><main class="wrap">
-<header class="top"><h1>🦊 ALIXRINE CONCEPT</h1><p>Espace administration de la boutique</p></header>
-<section id="login" class="panel"><h2>🔐 Connexion administrateur</h2><div class="grid"><div><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="username"></div><div><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password"></div></div><button id="loginBtn">Se connecter</button><div id="loginMsg" class="status hidden"></div><p class="muted">Utilise le compte administrateur déjà créé dans Supabase Auth.</p></section>
-<div id="app" class="hidden"><div class="headrow"><div class="status good">Connecté à l'espace de gestion</div><button id="logout" class="secondary">Déconnexion</button></div>
-<section class="panel"><h2>➕ Ajouter un produit</h2><form id="addForm"><div class="grid"><div><label for="name">Titre du produit *</label><input id="name" required maxlength="180"></div><div><label for="category">Catégorie *</label><input id="category" required placeholder="Ex. Jeux / jouets" maxlength="100"></div><div><label for="price">Prix (€) *</label><input id="price" type="number" min="0" step="0.01" required></div><div><label for="quantity">Quantité *</label><input id="quantity" type="number" min="0" step="1" value="1" required></div></div><label for="description">Description</label><textarea id="description"></textarea><label for="photo">Photo du produit *</label><input id="photo" type="file" accept="image/*" required><p class="muted">Choisis une photo depuis ton téléphone.</p><button id="addBtn" type="submit">Ajouter le produit</button><div id="addMsg" class="status hidden"></div></form></section>
-<section class="panel"><h2>🏷️ Gérer les catégories</h2><p class="muted">Renomme une catégorie ou supprime-la. En la supprimant, les produits concernés resteront, mais sans catégorie (champ vide).</p><div id="categories"></div></section>
-<section class="panel"><h2>📦 Produits de la boutique</h2><label for="search">Rechercher un produit ou une catégorie…</label><input id="search" placeholder="Recherche…"><div id="products"></div></section></div></main>
+:root{
+--violet:#8b5cf6;--dark:#171323;--bg:#f6f3fb;--line:#e4dcef}
+*{
+box-sizing:border-box}
+body{
+margin:0;background:var(--bg);color:#241d30;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{
+max-width:980px;margin:auto;padding:20px}
+.top{
+background:linear-gradient(135deg,#21152f,#5b3188);color:white;padding:22px;border-radius:18px;margin-bottom:18px}
+.top h1{
+margin:0;font-size:1.55rem}
+.top p{
+margin:6px 0 0;color:#e8ddf8}
+.panel{
+background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #2b15400a}
+.panel h2{
+margin:0 0 14px;font-size:1.2rem}
+.grid{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{
+display:block;font-weight:650;font-size:.92rem;margin:10px 0 5px}
+input,textarea,select{
+width:100%;padding:11px;border:1px solid #cfc4df;border-radius:10px;background:white;font:inherit}
+textarea{
+min-height:90px;resize:vertical}
+button{
+border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer;background:var(--violet);color:white;margin:8px 6px 0 0}
+button.secondary{
+background:#eee7f8;color:#42256b}
+button.danger{
+background:#b42336}
+button:disabled{
+opacity:.55;cursor:wait}
+.muted{
+color:#70677d;font-size:.9rem}
+.status{
+padding:10px 12px;border-radius:10px;background:#f0eafa;margin:10px 0;white-space:pre-wrap}
+.status.error{
+background:#fff0f0;color:#9b1c1c}
+.status.good{
+background:#edfff3;color:#176b35}
+.product{
+display:grid;grid-template-columns:86px 1fr;gap:12px;border-top:1px solid var(--line);padding:14px 0}
+.product img{
+width:86px;height:86px;object-fit:cover;border-radius:10px;background:#eee}
+.product h3{
+margin:0 0 4px;font-size:1rem}
+.product p{
+margin:3px 0}
+.actions button{
+font-size:.86rem;padding:8px 10px}
+.catrow{
+display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.hidden{
+display:none!important}
+.headrow{
+display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){
+.grid{
+grid-template-columns:1fr}
+.wrap{
+padding:12px}
+.panel{
+padding:14px}
+.top{
+padding:18px}
+}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+<h1>🦊 ALIXRINE CONCEPT</h1>
+<p>Espace administration de la boutique</p>
+</header>
+<section id="login" class="panel">
+<h2>🔐 Connexion administrateur</h2>
+<div class="grid">
+<div>
+<label for="email">Adresse e-mail</label>
+<input id="email" type="email" autocomplete="username">
+</div>
+<div>
+<label for="password">Mot de passe</label>
+<input id="password" type="password" autocomplete="current-password">
+</div>
+</div>
+<button id="loginBtn">Se connecter</button>
+<div id="loginMsg" class="status hidden">
+</div>
+<p class="muted">Utilise le compte administrateur déjà créé dans Supabase Auth.</p>
+</section>
+<div id="app" class="hidden">
+<div class="headrow">
+<div class="status good">Connecté à l'espace de gestion</div>
+<button id="logout" class="secondary">Déconnexion</button>
+</div>
+<section class="panel">
+<h2>➕ Ajouter un produit</h2>
+<form id="addForm">
+<div class="grid">
+<div>
+<label for="name">Titre du produit *</label>
+<input id="name" required maxlength="180">
+</div>
+<div>
+<label for="category">Catégorie *</label>
+<input id="category" required placeholder="Ex. Jeux / jouets" maxlength="100">
+</div>
+<div>
+<label for="price">Prix (€) *</label>
+<input id="price" type="number" min="0" step="0.01" required>
+</div>
+<div>
+<label for="quantity">Quantité *</label>
+<input id="quantity" type="number" min="0" step="1" value="1" required>
+</div>
+</div>
+<label for="description">Description</label>
+<textarea id="description">
+</textarea>
+<label for="photo">Photo du produit *</label>
+<input id="photo" type="file" accept="image/*" required>
+<p class="muted">Choisis une photo depuis ton téléphone.</p>
+<button id="addBtn" type="submit">Ajouter le produit</button>
+<div id="addMsg" class="status hidden">
+</div>
+</form>
+</section>
+<section class="panel">
+<h2>🏷️ Gérer les catégories</h2>
+<p class="muted">Renomme une catégorie ou supprime-la. En la supprimant, les produits concernés resteront, mais sans catégorie (champ vide).</p>
+<div id="categories">
+</div>
+</section>
+<section class="panel">
+<h2>📦 Produits de la boutique</h2>
+<label for="search">Rechercher un produit ou une catégorie…</label>
+<input id="search" placeholder="Recherche…">
+<div id="products">
+</div>
+</section>
+</div>
+</main>
 <script>
+
 const SUPABASE_URL='https://infmpwfaogqmffzrnyis.supabase.co';
+
 const SUPABASE_KEY='sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD';
+
 const BUCKET='Product-photos';
+
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=id=>document.getElementById(id);let products=[];
-function message(el,text,type=''){el.textContent=text;el.className='status'+(type?' '+type:'');el.classList.remove('hidden')}
-function hide(el){el.classList.add('hidden')}
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function photoPath(url){try{let u=new URL(url);let marker='/storage/v1/object/';let i=u.pathname.indexOf(marker);if(i<0)return null;let rest=u.pathname.slice(i+marker.length);if(rest.startsWith('public/'))rest=rest.slice(7);let slash=rest.indexOf('/');if(slash<0)return null;return rest.slice(slash+1)}catch{return null}}
-async function load(){const {data,error}=await sb.from('products').select('id,name,description,price,quantity,category,photo_url,created_at,update_at').order('name',{ascending:true});if(error)throw error;products=data||[];render()}
-function render(){const q=$('search').value.trim().toLowerCase();const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));$('categories').innerHTML=cats.length?cats.map(c=>`<div class="catrow"><strong>${safe(c)}</strong><div><button class="secondary" onclick="renameCat(${JSON.stringify(c).replace(/</g,'\\u003c')})">✏️ Renommer</button><button class="danger" onclick="deleteCat(${JSON.stringify(c).replace(/</g,'\\u003c')})">🗑️ Supprimer</button></div></div>`).join(''):'<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
-const list=products.filter(p=>`${p.name||''} ${p.category||''} ${p.description||''}`.toLowerCase().includes(q));$('products').innerHTML=list.length?list.map(p=>`<article class="product"><img src="${safe(p.photo_url||'')}" alt="" onerror="this.style.display='none'"><div><h3>${safe(p.name)}</h3><p>${safe(p.category||'Sans catégorie')} · ${Number(p.price||0).toFixed(2)} € · Quantité : ${safe(p.quantity)}</p><p class="muted">${safe(p.description||'')}</p><div class="actions"><button class="secondary" onclick="editProduct(${JSON.stringify(p.id)})">✏️ Modifier</button><button class="secondary" onclick="replacePhoto(${JSON.stringify(p.id)})">🖼️ Remplacer photo</button><button class="secondary" onclick="removePhoto(${JSON.stringify(p.id)})">❌ Retirer photo</button><button class="danger" onclick="deleteProduct(${JSON.stringify(p.id)})">🗑️ Supprimer</button></div></div></article>`).join(''):'<p class="muted">Aucun produit trouvé.</p>'}
-$('loginBtn').onclick=async()=>{hide($('loginMsg'));$('loginBtn').disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await startup()}catch(e){message($('loginMsg'),`Connexion impossible : ${e.message}`,'error')}finally{$('loginBtn').disabled=false}};
-$('logout').onclick=async()=>{await sb.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden')};
-async function startup(){ $('login').classList.add('hidden');$('app').classList.remove('hidden');try{await load()}catch(e){message($('addMsg'),`Impossible de charger les produits : ${e.message}`,'error')}}
-sb.auth.getSession().then(({data})=>{if(data.session)startup()});
-$('addForm').onsubmit=async ev=>{ev.preventDefault();hide($('addMsg'));$('addBtn').disabled=true;let uploadedPath=null;try{const file=$('photo').files[0];if(!file)throw new Error('Choisis une photo.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';uploadedPath=`${crypto.randomUUID()}.${ext}`;const up=await sb.storage.from(BUCKET).upload(uploadedPath,file,{cacheControl:'3600',upsert:false,contentType:file.type||undefined});if(up.error)throw new Error('Envoi photo : '+up.error.message);const {data:{publicUrl}}=sb.storage.from(BUCKET).getPublicUrl(uploadedPath);const record={name:$('name').value.trim(),category:$('category').value.trim(),price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl};const ins=await sb.from('products').insert(record).select().single();if(ins.error)throw new Error('Enregistrement produit : '+ins.error.message);message($('addMsg'),'Produit ajouté avec succès !','good');$('addForm').reset();$('quantity').value='1';await load()}catch(e){if(uploadedPath){await sb.storage.from(BUCKET).remove([uploadedPath]).catch(()=>{})}message($('addMsg'),`Impossible d'ajouter le produit : ${e.message}`,'error')}finally{$('addBtn').disabled=false}};
-window.editProduct=async id=>{const p=products.find(x=>x.id===id);if(!p)return;const name=prompt('Titre du produit :',p.name||'');if(name===null)return;const category=prompt('Catégorie :',p.category||'');if(category===null)return;const price=prompt('Prix (€) :',p.price);if(price===null)return;const quantity=prompt('Quantité :',p.quantity);if(quantity===null)return;const description=prompt('Description :',p.description||'');if(description===null)return;const {error}=await sb.from('products').update({name:name.trim(),category:category.trim(),price:Number(price),quantity:Number(quantity),description:description.trim()}).eq('id',id);if(error)alert('Modification impossible : '+error.message);else await load()};
-window.replacePhoto=async id=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.onchange=async()=>{const file=input.files[0];if(!file)return;const p=products.find(x=>x.id===id);const path=`${crypto.randomUUID()}.${(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()}`;const up=await sb.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type||undefined});if(up.error){alert('Envoi photo impossible : '+up.error.message);return}const {data:{publicUrl}}=sb.storage.from(BUCKET).getPublicUrl(path);const upd=await sb.from('products').update({photo_url:publicUrl}).eq('id',id);if(upd.error){await sb.storage.from(BUCKET).remove([path]);alert('Mise à jour impossible : '+upd.error.message);return}const old=photoPath(p.photo_url);if(old)await sb.storage.from(BUCKET).remove([old]);await load()};input.click()};
-window.removePhoto=async id=>{if(!confirm('Retirer la photo de ce produit ?'))return;const p=products.find(x=>x.id===id);const {error}=await sb.from('products').update({photo_url:null}).eq('id',id);if(error){alert('Impossible de retirer la photo : '+error.message);return}const path=photoPath(p.photo_url);if(path)await sb.storage.from(BUCKET).remove([path]);await load()};
-window.deleteProduct=async id=>{if(!confirm('Supprimer définitivement ce produit ?'))return;const p=products.find(x=>x.id===id);const {error}=await sb.from('products').delete().eq('id',id);if(error){alert('Suppression impossible : '+error.message);return}const path=photoPath(p.photo_url);if(path)await sb.storage.from(BUCKET).remove([path]);await load()};
-window.renameCat=async oldName=>{const newName=prompt('Nouveau nom de catégorie :',oldName);if(newName===null||!newName.trim()||newName.trim()===oldName)return;const {error}=await sb.from('products').update({category:newName.trim()}).eq('category',oldName);if(error)alert('Renommage impossible : '+error.message);else await load()};
-window.deleteCat=async name=>{if(!confirm(`Supprimer la catégorie « ${name} » ? Les produits seront conservés sans catégorie.`))return;const {error}=await sb.from('products').update({category:''}).eq('category',name);if(error)alert('Suppression de catégorie impossible : '+error.message);else await load()};
+
+const $=id=>document.getElementById(id);
+let products=[];
+
+function message(el,text,type=''){
+el.textContent=text;
+el.className='status'+(type?' '+type:'');
+el.classList.remove('hidden')}
+
+function hide(el){
+el.classList.add('hidden')}
+
+function safe(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;
+','<':'&lt;
+','>':'&gt;
+','"':'&quot;
+',"'":'&#39;
+'}
+[c]))}
+
+function photoPath(url){
+try{
+let u=new URL(url);
+let marker='/storage/v1/object/';
+let i=u.pathname.indexOf(marker);
+if(i<0)return null;
+let rest=u.pathname.slice(i+marker.length);
+if(rest.startsWith('public/'))rest=rest.slice(7);
+let slash=rest.indexOf('/');
+if(slash<0)return null;
+return rest.slice(slash+1)}
+catch{
+return null}
+}
+
+async function load(){
+const {
+data,error}
+=await sb.from('products').select('id,name,description,price,quantity,category,photo_url,created_at').order('name',{
+ascending:true}
+);
+if(error)throw error;
+products=data||[];
+render()}
+
+function render(){
+const q=$('search').value.trim().toLowerCase();
+const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+$('categories').innerHTML=cats.length?cats.map(c=>`<div class="catrow">
+<strong>${
+safe(c)}
+</strong>
+<div>
+<button class="secondary" onclick="renameCat(${
+JSON.stringify(c).replace(/</g,'\\u003c')}
+)">✏️ Renommer</button>
+<button class="danger" onclick="deleteCat(${
+JSON.stringify(c).replace(/</g,'\\u003c')}
+)">🗑️ Supprimer</button>
+</div>
+</div>`).join(''):'<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
+
+const list=products.filter(p=>`${
+p.name||''}
+ ${
+p.category||''}
+ ${
+p.description||''}
+`.toLowerCase().includes(q));
+$('products').innerHTML=list.length?list.map(p=>`<article class="product">
+<img src="${
+safe(p.photo_url||'')}
+" alt="" onerror="this.style.display='none'">
+<div>
+<h3>${
+safe(p.name)}
+</h3>
+<p>${
+safe(p.category||'Sans catégorie')}
+ · ${
+Number(p.price||0).toFixed(2)}
+ € · Quantité : ${
+safe(p.quantity)}
+</p>
+<p class="muted">${
+safe(p.description||'')}
+</p>
+<div class="actions">
+<button class="secondary" onclick="editProduct(${
+JSON.stringify(p.id)}
+)">✏️ Modifier</button>
+<button class="secondary" onclick="replacePhoto(${
+JSON.stringify(p.id)}
+)">🖼️ Remplacer photo</button>
+<button class="secondary" onclick="removePhoto(${
+JSON.stringify(p.id)}
+)">❌ Retirer photo</button>
+<button class="danger" onclick="deleteProduct(${
+JSON.stringify(p.id)}
+)">🗑️ Supprimer</button>
+</div>
+</div>
+</article>`).join(''):'<p class="muted">Aucun produit trouvé.</p>'}
+
+$('loginBtn').onclick=async()=>{
+hide($('loginMsg'));
+$('loginBtn').disabled=true;
+try{
+const {
+error}
+=await sb.auth.signInWithPassword({
+email:$('email').value.trim(),password:$('password').value}
+);
+if(error)throw error;
+await startup()}
+catch(e){
+message($('loginMsg'),`Connexion impossible : ${
+e.message}
+`,'error')}
+finally{
+$('loginBtn').disabled=false}
+}
+;
+
+$('logout').onclick=async()=>{
+await sb.auth.signOut();
+$('app').classList.add('hidden');
+$('login').classList.remove('hidden')}
+;
+
+async function startup(){
+ $('login').classList.add('hidden');
+$('app').classList.remove('hidden');
+try{
+await load()}
+catch(e){
+message($('addMsg'),`Impossible de charger les produits : ${
+e.message}
+`,'error')}
+}
+
+sb.auth.getSession().then(({
+data}
+)=>{
+if(data.session)startup()}
+);
+
+$('addForm').onsubmit=async ev=>{
+ev.preventDefault();
+hide($('addMsg'));
+$('addBtn').disabled=true;
+let uploadedPath=null;
+try{
+const file=$('photo').files[0];
+if(!file)throw new Error('Choisis une photo.');
+const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+uploadedPath=`${
+crypto.randomUUID()}
+.${
+ext}
+`;
+const up=await sb.storage.from(BUCKET).upload(uploadedPath,file,{
+cacheControl:'3600',upsert:false,contentType:file.type||undefined}
+);
+if(up.error)throw new Error('Envoi photo : '+up.error.message);
+const {
+data:{
+publicUrl}
+}
+=sb.storage.from(BUCKET).getPublicUrl(uploadedPath);
+const record={
+name:$('name').value.trim(),category:$('category').value.trim(),price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl}
+;
+const ins=await sb.from('products').insert(record).select().single();
+if(ins.error)throw new Error('Enregistrement produit : '+ins.error.message);
+message($('addMsg'),'Produit ajouté avec succès !','good');
+$('addForm').reset();
+$('quantity').value='1';
+await load()}
+catch(e){
+if(uploadedPath){
+await sb.storage.from(BUCKET).remove([uploadedPath]).catch(()=>{
+}
+)}
+message($('addMsg'),`Impossible d'ajouter le produit : ${
+e.message}
+`,'error')}
+finally{
+$('addBtn').disabled=false}
+}
+;
+
+window.editProduct=async id=>{
+const p=products.find(x=>x.id===id);
+if(!p)return;
+const name=prompt('Titre du produit :',p.name||'');
+if(name===null)return;
+const category=prompt('Catégorie :',p.category||'');
+if(category===null)return;
+const price=prompt('Prix (€) :',p.price);
+if(price===null)return;
+const quantity=prompt('Quantité :',p.quantity);
+if(quantity===null)return;
+const description=prompt('Description :',p.description||'');
+if(description===null)return;
+const {
+error}
+=await sb.from('products').update({
+name:name.trim(),category:category.trim(),price:Number(price),quantity:Number(quantity),description:description.trim()}
+).eq('id',id);
+if(error)alert('Modification impossible : '+error.message);
+else await load()}
+;
+
+window.replacePhoto=async id=>{
+const input=document.createElement('input');
+input.type='file';
+input.accept='image/*';
+input.onchange=async()=>{
+const file=input.files[0];
+if(!file)return;
+const p=products.find(x=>x.id===id);
+const path=`${
+crypto.randomUUID()}
+.${
+(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()}
+`;
+const up=await sb.storage.from(BUCKET).upload(path,file,{
+upsert:false,contentType:file.type||undefined}
+);
+if(up.error){
+alert('Envoi photo impossible : '+up.error.message);
+return}
+const {
+data:{
+publicUrl}
+}
+=sb.storage.from(BUCKET).getPublicUrl(path);
+const upd=await sb.from('products').update({
+photo_url:publicUrl}
+).eq('id',id);
+if(upd.error){
+await sb.storage.from(BUCKET).remove([path]);
+alert('Mise à jour impossible : '+upd.error.message);
+return}
+const old=photoPath(p.photo_url);
+if(old)await sb.storage.from(BUCKET).remove([old]);
+await load()}
+;
+input.click()}
+;
+
+window.removePhoto=async id=>{
+if(!confirm('Retirer la photo de ce produit ?'))return;
+const p=products.find(x=>x.id===id);
+const {
+error}
+=await sb.from('products').update({
+photo_url:null}
+).eq('id',id);
+if(error){
+alert('Impossible de retirer la photo : '+error.message);
+return}
+const path=photoPath(p.photo_url);
+if(path)await sb.storage.from(BUCKET).remove([path]);
+await load()}
+;
+
+window.deleteProduct=async id=>{
+if(!confirm('Supprimer définitivement ce produit ?'))return;
+const p=products.find(x=>x.id===id);
+const {
+error}
+=await sb.from('products').delete().eq('id',id);
+if(error){
+alert('Suppression impossible : '+error.message);
+return}
+const path=photoPath(p.photo_url);
+if(path)await sb.storage.from(BUCKET).remove([path]);
+await load()}
+;
+
+window.renameCat=async oldName=>{
+const newName=prompt('Nouveau nom de catégorie :',oldName);
+if(newName===null||!newName.trim()||newName.trim()===oldName)return;
+const {
+error}
+=await sb.from('products').update({
+category:newName.trim()}
+).eq('category',oldName);
+if(error)alert('Renommage impossible : '+error.message);
+else await load()}
+;
+
+window.deleteCat=async name=>{
+if(!confirm(`Supprimer la catégorie « ${
+name}
+ » ? Les produits seront conservés sans catégorie.`))return;
+const {
+error}
+=await sb.from('products').update({
+category:''}
+).eq('category',name);
+if(error)alert('Suppression de catégorie impossible : '+error.message);
+else await load()}
+;
+
 $('search').addEventListener('input',render);
-</script></body></html>
+
+
+</script>
+</body>
+</html>
