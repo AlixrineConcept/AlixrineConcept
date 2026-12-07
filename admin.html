@@ -286,6 +286,33 @@ $('app').classList.add('hidden');
 $('login').classList.remove('hidden')}
 ;
 
+async function prepareProductPhoto(file){
+  if(!file || !file.type.startsWith('image/')) return file;
+  try{
+    const bitmap=await createImageBitmap(file);
+    const maxSide=1600;
+    const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+    const width=Math.max(1,Math.round(bitmap.width*scale));
+    const height=Math.max(1,Math.round(bitmap.height*scale));
+    if(file.size<=900*1024 && scale===1){
+      bitmap.close();
+      return file;
+    }
+    const canvas=document.createElement('canvas');
+    canvas.width=width;
+    canvas.height=height;
+    canvas.getContext('2d').drawImage(bitmap,0,0,width,height);
+    bitmap.close();
+    const blob=await new Promise((resolve,reject)=>{
+      canvas.toBlob(result=>result?resolve(result):reject(new Error('Compression de la photo impossible.')),'image/jpeg',0.82);
+    });
+    return new File([blob],(file.name.replace(/\.[^.]+$/,'')||'photo')+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+  }catch(e){
+    console.warn('Compression photo ignorée :',e);
+    return file;
+  }
+}
+
 async function startup(){
  $('login').classList.add('hidden');
 $('app').classList.remove('hidden');
@@ -309,17 +336,19 @@ hide($('addMsg'));
 $('addBtn').disabled=true;
 let uploadedPath=null;
 try{
-const file=$('photo').files[0];
-if(!file)throw new Error('Choisis une photo.');
-const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
-uploadedPath=`${
-crypto.randomUUID()}
-.${
-ext}
-`;
-const up=await sb.storage.from(BUCKET).upload(uploadedPath,file,{
-cacheControl:'3600',upsert:false,contentType:file.type||undefined}
-);
+const originalFile=$('photo').files[0];
+if(!originalFile)throw new Error('Choisis une photo.');
+const file=await prepareProductPhoto(originalFile);
+const ext=(file.type==='image/jpeg'?'jpg':(file.name.split('.').pop()||'jpg')).replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+uploadedPath=\`${crypto.randomUUID()}\${'.'}\${ext}\`;
+let up;
+try{
+  up=await sb.storage.from(BUCKET).upload(uploadedPath,file,{
+    cacheControl:'3600',upsert:false,contentType:file.type||undefined
+  });
+}catch(networkError){
+  throw new Error('Connexion interrompue pendant l’envoi de la photo. Vérifie le réseau et réessaie. Détail : '+(networkError.message||'erreur réseau'));
+}
 if(up.error)throw new Error('Envoi photo : '+up.error.message);
 const {
 data:{
