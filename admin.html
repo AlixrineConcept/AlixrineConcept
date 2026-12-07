@@ -65,6 +65,7 @@ display:flex;align-items:center;justify-content:space-between;gap:10px;border-to
 display:none!important}
 .headrow{
 display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.editbox{background:#faf7ff;border:1px solid #d8c8ef;border-radius:12px;padding:14px;margin:12px 0 16px}.editbox h3{margin:0 0 10px}.editbox .editactions{display:flex;gap:8px;flex-wrap:wrap}.editbox .editactions button{margin-left:0}
 @media(max-width:600px){
 .grid{
 grid-template-columns:1fr}
@@ -148,6 +149,7 @@ padding:18px}
 <h2>📦 Produits de la boutique</h2>
 <label for="search">Rechercher un produit ou une catégorie…</label>
 <input id="search" placeholder="Recherche…">
+<div id="editPanel" class="editbox hidden"></div>
 <div id="products">
 </div>
 </section>
@@ -358,28 +360,56 @@ $('addBtn').disabled=false}
 }
 ;
 
-window.editProduct=async id=>{
+window.editProduct=id=>{
 const p=products.find(x=>x.id===id);
 if(!p)return;
-const name=prompt('Titre du produit :',p.name||'');
-if(name===null)return;
-const category=prompt('Catégorie :',p.category||'');
-if(category===null)return;
-const price=prompt('Prix (€) :',p.price);
-if(price===null)return;
-const quantity=prompt('Quantité :',p.quantity);
-if(quantity===null)return;
-const description=prompt('Description :',p.description||'');
-if(description===null)return;
-const {
-error}
-=await sb.from('products').update({
-name:name.trim(),category:category.trim(),price:Number(price),quantity:Number(quantity),description:description.trim()}
-).eq('id',id);
-if(error)alert('Modification impossible : '+error.message);
-else await load()}
-;
-
+const panel=$('editPanel');
+panel.innerHTML=`
+<h3>✏️ Modifier le produit</h3>
+<form id="editForm">
+<div class="grid">
+<div><label for="editName">Titre du produit *</label><input id="editName" maxlength="180" required value="${safe(p.name||'')}"></div>
+<div><label for="editCategory">Catégorie *</label><input id="editCategory" maxlength="100" required value="${safe(p.category||'')}"></div>
+<div><label for="editPrice">Prix (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
+<div><label for="editQuantity">Quantité *</label><input id="editQuantity" type="number" min="0" step="1" required value="${Number(p.quantity||0)}"></div>
+</div>
+<label for="editDescription">Description</label>
+<textarea id="editDescription">${safe(p.description||'')}</textarea>
+<div id="editMsg" class="status hidden"></div>
+<div class="editactions"><button id="saveEdit" type="submit">Enregistrer les modifications</button><button id="cancelEdit" type="button" class="secondary">Annuler</button></div>
+</form>`;
+panel.classList.remove('hidden');
+panel.scrollIntoView({behavior:'smooth',block:'start'});
+$('cancelEdit').onclick=()=>{panel.classList.add('hidden');panel.innerHTML=''};
+$('editForm').onsubmit=async ev=>{
+ev.preventDefault();
+const btn=$('saveEdit');
+btn.disabled=true;
+hide($('editMsg'));
+const price=Number($('editPrice').value);
+const quantity=Number($('editQuantity').value);
+if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0){
+message($('editMsg'),'Vérifie le prix et la quantité.','error');
+btn.disabled=false;
+return;
+}
+const {error}=await sb.from('products').update({
+name:$('editName').value.trim(),
+category:$('editCategory').value.trim(),
+price,
+quantity,
+description:$('editDescription').value.trim()
+}).eq('id',id);
+if(error){
+message($('editMsg'),'Modification impossible : '+error.message,'error');
+btn.disabled=false;
+return;
+}
+panel.classList.add('hidden');
+panel.innerHTML='';
+try{await load();}catch(e){alert('Modifications enregistrées, mais actualisation impossible : '+e.message);}
+};
+}
 window.replacePhoto=async id=>{
 const input=document.createElement('input');
 input.type='file';
