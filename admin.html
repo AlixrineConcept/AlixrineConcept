@@ -221,12 +221,8 @@ $('categories').innerHTML=cats.length?cats.map(c=>`<div class="catrow">
 safe(c)}
 </strong>
 <div>
-<button class="secondary" onclick="renameCat(${
-JSON.stringify(c).replace(/</g,'\\u003c')}
-)">✏️ Renommer</button>
-<button class="danger" onclick="deleteCat(${
-JSON.stringify(c).replace(/</g,'\\u003c')}
-)">🗑️ Supprimer</button>
+<button class="secondary" data-action="rename-category" data-name="${safe(c)}">✏️ Renommer</button>
+<button class="danger" data-action="delete-category" data-name="${safe(c)}">🗑️ Supprimer</button>
 </div>
 </div>`).join(''):'<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
 
@@ -257,15 +253,9 @@ safe(p.description||'')}
 </p>
 <div class="actions">
 <button class="secondary" data-action="edit" data-id="${safe(p.id)}">✏️ Modifier</button>
-<button class="secondary" onclick="replacePhoto(${
-JSON.stringify(p.id)}
-)">🖼️ Remplacer photo</button>
-<button class="secondary" onclick="removePhoto(${
-JSON.stringify(p.id)}
-)">❌ Retirer photo</button>
-<button class="danger" onclick="deleteProduct(${
-JSON.stringify(p.id)}
-)">🗑️ Supprimer</button>
+<button class="secondary" data-action="replace-photo" data-id="${safe(p.id)}">🖼️ Remplacer photo</button>
+<button class="secondary" data-action="remove-photo" data-id="${safe(p.id)}">❌ Retirer photo</button>
+<button class="danger" data-action="delete-product" data-id="${safe(p.id)}">🗑️ Supprimer</button>
 </div>
 </div>
 </article>`).join(''):'<p class="muted">Aucun produit trouvé.</p>'}
@@ -502,10 +492,24 @@ else await load()}
 ;
 
 $('products').addEventListener('click',ev=>{
-const btn=ev.target.closest('button[data-action="edit"]');
+const btn=ev.target.closest('button[data-action]');
 if(!btn)return;
 ev.preventDefault();
-window.editProduct(btn.dataset.id);
+const id=btn.dataset.id;
+const name=btn.dataset.name;
+switch(btn.dataset.action){
+case 'edit': window.editProduct(id); break;
+case 'replace-photo': window.replacePhoto(id); break;
+case 'remove-photo': window.removePhoto(id); break;
+case 'delete-product': window.deleteProduct(id); break;
+}
+});
+$('categories').addEventListener('click',ev=>{
+const btn=ev.target.closest('button[data-action]');
+if(!btn)return;
+ev.preventDefault();
+if(btn.dataset.action==='rename-category')window.renameCat(btn.dataset.name);
+if(btn.dataset.action==='delete-category')window.deleteCat(btn.dataset.name);
 });
 $('search').addEventListener('input',render);
 
