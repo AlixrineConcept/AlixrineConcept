@@ -340,7 +340,7 @@ const originalFile=$('photo').files[0];
 if(!originalFile)throw new Error('Choisis une photo.');
 const file=await prepareProductPhoto(originalFile);
 const ext=(file.type==='image/jpeg'?'jpg':(file.name.split('.').pop()||'jpg')).replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
-uploadedPath=\`${crypto.randomUUID()}\${'.'}\${ext}\`;
+uploadedPath=crypto.randomUUID()+'.'+ext;
 let up;
 try{
   up=await sb.storage.from(BUCKET).upload(uploadedPath,file,{
