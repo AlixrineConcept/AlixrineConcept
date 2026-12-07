@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#21152f">
+<title>ALIXRINE CONCEPT — Boutique</title>
+<meta name="description" content="Découvrez la sélection ALIXRINE CONCEPT : jeux, jouets, multimédia, pop, accessoires et consoles rétro.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--violet:#9b6bdf;--deep:#21152f;--ink:#211b2b;--muted:#756d80;--paper:#faf8fc;--line:#ece5f3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(130deg,#171020,#4a286c);color:#fff;padding:34px 18px 30px;text-align:center}
+.brand{font-size:clamp(1.7rem,5vw,2.7rem);font-weight:850;letter-spacing:.04em;margin:0}.fox{font-size:2rem}header p{color:#e8dcf5;margin:9px auto 0;max-width:620px}
+main{max-width:1120px;margin:auto;padding:22px 16px 60px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 22px}
+input,select{font:inherit;border:1px solid #d9cde6;border-radius:12px;padding:12px;background:white;color:var(--ink);min-width:0}
+#search{flex:1;min-width:190px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.filter{border:1px solid #d9cde6;background:white;color:#49345e;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit}
+.filter.active{background:var(--deep);color:white;border-color:var(--deep)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #28133b0a}
+.photo{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f2eef6;display:block}
+.info{padding:14px}.category{font-size:.78rem;color:#76519b;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+h2{font-size:1.02rem;line-height:1.35;margin:6px 0}.desc{font-size:.9rem;color:var(--muted);line-height:1.45;white-space:pre-line}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}.price{font-size:1.15rem;font-weight:800;color:#57317d}.stock{font-size:.8rem;color:var(--muted)}
+.status{text-align:center;padding:35px 12px;color:var(--muted);grid-column:1/-1}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+@media(max-width:480px){main{padding:16px 12px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.info{padding:10px}.photo{aspect-ratio:1/1}.desc{font-size:.82rem}}
+</style>
+</head>
+<body>
+<header><div class="fox" aria-hidden="true">🦊</div><h1 class="brand">ALIXRINE CONCEPT</h1><p>Une sélection de jeux, jouets, multimédia, pop, accessoires et consoles rétro.</p></header>
+<main>
+<div class="toolbar"><input id="search" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"><select id="sort" aria-label="Trier les produits"><option value="name">Nom A à Z</option><option value="price-asc">Prix croissant</option><option value="price-desc">Prix décroissant</option></select></div>
+<nav id="filters" class="filters" aria-label="Catégories"><button class="filter active" data-category="all">Tout voir</button></nav>
+<section id="products" class="grid" aria-live="polite"><p class="status">Chargement de la boutique…</p></section>
+</main>
+<footer>© <span id="year"></span> ALIXRINE CONCEPT</footer>
+<script>
+const SUPABASE_URL='https://infmpwfaogqmffzrnyis.supabase.co';
+const SUPABASE_KEY='sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let products=[],category='all';
+$('year').textContent=new Date().getFullYear();
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function categories(){const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));$('filters').innerHTML='<button class="filter active" data-category="all">Tout voir</button>'+cats.map(c=>'<button class="filter" data-category="'+esc(c)+'">'+esc(c)+'</button>').join('');$('filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();}));}
+function render(){const q=$('search').value.trim().toLocaleLowerCase('fr');let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));const sort=$('sort').value;if(sort==='price-asc')list.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));$('products').innerHTML=list.length?list.map(p=>'<article class="card">'+(p.photo_url?'<img class="photo" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="photo" aria-hidden="true"></div>')+'<div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="bottom"><span class="price">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(Number(p.quantity)>0?'En stock':'Indisponible')+'</span></div></div></article>').join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';}
+async function start(){try{const {data,error}=await db.from('products').select('id,name,description,price,quantity,category,photo_url').gt('quantity',0).order('name',{ascending:true});if(error)throw error;products=data||[];categories();render();}catch(e){$('products').innerHTML='<p class="status">La boutique est momentanément indisponible. Merci de réessayer un peu plus tard.</p>';console.error('Supabase:',e.message);}}
+$('search').addEventListener('input',render);$('sort').addEventListener('change',render);start();
+</script>
+</body>
+</html>
