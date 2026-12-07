@@ -256,9 +256,7 @@ safe(p.quantity)}
 safe(p.description||'')}
 </p>
 <div class="actions">
-<button class="secondary" onclick="editProduct(${
-JSON.stringify(p.id)}
-)">✏️ Modifier</button>
+<button class="secondary" data-action="edit" data-id="${safe(p.id)}">✏️ Modifier</button>
 <button class="secondary" onclick="replacePhoto(${
 JSON.stringify(p.id)}
 )">🖼️ Remplacer photo</button>
@@ -503,6 +501,12 @@ if(error)alert('Suppression de catégorie impossible : '+error.message);
 else await load()}
 ;
 
+$('products').addEventListener('click',ev=>{
+const btn=ev.target.closest('button[data-action="edit"]');
+if(!btn)return;
+ev.preventDefault();
+window.editProduct(btn.dataset.id);
+});
 $('search').addEventListener('input',render);
 
 
