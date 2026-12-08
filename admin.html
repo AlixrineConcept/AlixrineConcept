@@ -250,6 +250,8 @@ p.name||''}
  ${
 p.category||''}
  ${
+p.subcategory||''}
+ ${
 p.description||''}
 `.toLowerCase().includes(q));
 $('products').innerHTML=list.length?list.map(p=>`<article class="product">
@@ -523,6 +525,9 @@ window.renameCat=async(id,oldName)=>{
 const newName=prompt('Nouveau nom de catégorie :',oldName);
 if(newName===null||!newName.trim()||newName.trim()===oldName)return;
 const clean=newName.trim();
+const duplicate=await sb.from('shop_categories').select('id').eq('name',clean).neq('id',id).maybeSingle();
+if(duplicate.error){alert('Vérification impossible : '+duplicate.error.message);return;}
+if(duplicate.data){alert('Cette catégorie existe déjà.');return;}
 const upd=await sb.from('products').update({category:clean}).eq('category',oldName);
 if(upd.error){alert('Renommage impossible : '+upd.error.message);return;}
 const {error}=await sb.from('shop_categories').update({name:clean}).eq('id',id);
@@ -541,6 +546,10 @@ window.renameSubcat=async(id,oldName,parentName)=>{
 const newName=prompt('Nouveau nom de sous-catégorie :',oldName);
 if(newName===null||!newName.trim()||newName.trim()===oldName)return;
 const clean=newName.trim();
+const parent=mainCategories.find(c=>c.name===parentName);
+const duplicate=parent?await sb.from('shop_subcategories').select('id').eq('category_id',parent.id).eq('name',clean).neq('id',id).maybeSingle():{data:null,error:null};
+if(duplicate.error){alert('Vérification impossible : '+duplicate.error.message);return;}
+if(duplicate.data){alert('Cette sous-catégorie existe déjà dans cette catégorie.');return;}
 const upd=await sb.from('products').update({subcategory:clean}).eq('category',parentName).eq('subcategory',oldName);
 if(upd.error){alert('Renommage des produits impossible : '+upd.error.message);return;}
 const {error}=await sb.from('shop_subcategories').update({name:clean}).eq('id',id);
