@@ -558,13 +558,6 @@ case 'remove-photo': window.removePhoto(id); break;
 case 'delete-product': window.deleteProduct(id); break;
 }
 });
-$('categories').addEventListener('click',ev=>{
-const btn=ev.target.closest('button[data-action]');
-if(!btn)return;
-ev.preventDefault();
-if(btn.dataset.action==='rename-category')window.renameCat(btn.dataset.name);
-if(btn.dataset.action==='delete-category')window.deleteCat(btn.dataset.name);
-});
 $('search').addEventListener('input',render);
 
 
