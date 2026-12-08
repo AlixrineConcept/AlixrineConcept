@@ -115,10 +115,8 @@ padding:18px}
 <label for="name">Titre du produit *</label>
 <input id="name" required maxlength="180">
 </div>
-<div>
-<label for="category">Catégorie *</label>
-<input id="category" required placeholder="Ex. Jeux / jouets" maxlength="100">
-</div>
+<div><label for="category">Catégorie principale *</label><select id="category" required><option value="">Chargement…</option></select></div>
+<div><label for="subcategory">Sous-catégorie</label><select id="subcategory" disabled><option value="">Choisis d’abord une catégorie</option></select></div>
 <div>
 <label for="price">Prix (€) *</label>
 <input id="price" type="number" min="0" step="0.01" required>
@@ -140,10 +138,11 @@ padding:18px}
 </form>
 </section>
 <section class="panel">
-<h2>🏷️ Gérer les catégories</h2>
-<p class="muted">Renomme une catégorie ou supprime-la. En la supprimant, les produits concernés resteront, mais sans catégorie (champ vide).</p>
-<div id="categories">
-</div>
+<h2>🏷️ Gérer les catégories et sous-catégories</h2>
+<form id="addCategoryForm"><label for="newCategoryName">Nouvelle catégorie principale</label>
+<div class="grid"><input id="newCategoryName" maxlength="100" required placeholder="Ex. Jeux et jouets"><button type="submit">Ajouter la catégorie</button></div></form>
+<div id="categories"></div>
+<p class="muted">Ajoute et organise ici tes catégories et sous-catégories. Elles seront disponibles dans les fiches produits.</p>
 </section>
 <section class="panel">
 <h2>📦 Produits de la boutique</h2>
@@ -167,6 +166,8 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const $=id=>document.getElementById(id);
 let products=[];
+let categories=[];
+let subcategories=[];
 
 function message(el,text,type=''){
 el.textContent=text;
@@ -204,28 +205,24 @@ return null}
 }
 
 async function load(){
-const {
-data,error}
-=await sb.from('products').select('id,name,description,price,quantity,category,photo_url,created_at').order('name',{
-ascending:true}
-);
-if(error)throw error;
-products=data||[];
-render()}
+const [pr,cr,sr]=await Promise.all([
+sb.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,created_at').order('name',{ascending:true}),
+sb.from('categories').select('id,name').order('name',{ascending:true}),
+sb.from('subcategories').select('id,category_id,name').order('name',{ascending:true})
+]);
+if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;
+products=pr.data||[];categories=cr.data||[];subcategories=sr.data||[];
+renderTaxonomySelectors();render();
+}
 
 function render(){
 const q=$('search').value.trim().toLowerCase();
-const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
-$('categories').innerHTML=cats.length?cats.map(c=>`<div class="catrow">
-<strong>${
-safe(c)}
-</strong>
-<div>
-<button class="secondary" data-action="rename-category" data-name="${safe(c)}">✏️ Renommer</button>
-<button class="danger" data-action="delete-category" data-name="${safe(c)}">🗑️ Supprimer</button>
-</div>
-</div>`).join(''):'<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
-
+$('categories').innerHTML=categories.length?categories.map(cat=>{
+const subs=subcategories.filter(s=>String(s.category_id)===String(cat.id));
+return `<div class="catrow" style="display:block"><div class="headrow"><strong>${safe(cat.name)}</strong><button class="secondary" data-action="rename-category" data-id="${cat.id}">✏️ Renommer</button></div>
+<form class="subcatForm" data-category-id="${cat.id}" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input name="subcategoryName" required maxlength="100" placeholder="Nouvelle sous-catégorie" style="flex:1;min-width:160px"><button type="submit">Ajouter</button></form>
+${subs.length?subs.map(sub=>`<div class="catrow"><span>↳ ${safe(sub.name)}</span><div><button class="secondary" data-action="rename-subcategory" data-id="${sub.id}">✏️</button><button class="danger" data-action="delete-subcategory" data-id="${sub.id}">🗑️</button></div></div>`).join(''):'<p class="muted">Aucune sous-catégorie.</p>'}</div>`;
+}).join(''):'<p class="muted">Ajoute ta première catégorie principale ci-dessus.</p>';
 const list=products.filter(p=>`${
 p.name||''}
  ${
@@ -356,13 +353,14 @@ publicUrl}
 }
 =sb.storage.from(BUCKET).getPublicUrl(uploadedPath);
 const record={
-name:$('name').value.trim(),category:$('category').value.trim(),price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl}
+name:$('name').value.trim(),category:categories.find(c=>String(c.id)===$('category').value)?.name||'',subcategory_id:$('subcategory').value||null,price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl}
 ;
 const ins=await sb.from('products').insert(record).select().single();
 if(ins.error)throw new Error('Enregistrement produit : '+ins.error.message);
 message($('addMsg'),'Produit ajouté avec succès !','good');
 $('addForm').reset();
 $('quantity').value='1';
+renderTaxonomySelectors();
 await load()}
 catch(e){
 if(uploadedPath){
@@ -386,7 +384,7 @@ panel.innerHTML=`
 <form id="editForm">
 <div class="grid">
 <div><label for="editName">Titre du produit *</label><input id="editName" maxlength="180" required value="${safe(p.name||'')}"></div>
-<div><label for="editCategory">Catégorie *</label><input id="editCategory" maxlength="100" required value="${safe(p.category||'')}"></div>
+<div><label for="editCategory">Catégorie principale *</label><select id="editCategory" required></select></div><div><label for="editSubcategory">Sous-catégorie</label><select id="editSubcategory" disabled></select></div>
 <div><label for="editPrice">Prix (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
 <div><label for="editQuantity">Quantité *</label><input id="editQuantity" type="number" min="0" step="1" required value="${Number(p.quantity||0)}"></div>
 </div>
@@ -396,6 +394,10 @@ panel.innerHTML=`
 <div class="editactions"><button id="saveEdit" type="submit">Enregistrer les modifications</button><button id="cancelEdit" type="button" class="secondary">Annuler</button></div>
 </form>`;
 panel.classList.remove('hidden');
+const sub=subcategories.find(s=>String(s.id)===String(p.subcategory_id));
+const catId=sub?.category_id||categories.find(c=>c.name===p.category)?.id||'';
+fillTaxonomySelects('editCategory','editSubcategory',catId,p.subcategory_id||'');
+$('editCategory').addEventListener('change',()=>fillSubcategorySelect('editCategory','editSubcategory'));
 panel.scrollIntoView({behavior:'smooth',block:'start'});
 $('cancelEdit').onclick=()=>{panel.classList.add('hidden');panel.innerHTML=''};
 $('editForm').onsubmit=async ev=>{
@@ -412,7 +414,8 @@ return;
 }
 const {error}=await sb.from('products').update({
 name:$('editName').value.trim(),
-category:$('editCategory').value.trim(),
+category:categories.find(c=>String(c.id)===$('editCategory').value)?.name||'',
+subcategory_id:$('editSubcategory').value||null,
 price,
 quantity,
 description:$('editDescription').value.trim()
@@ -495,31 +498,53 @@ if(path)await sb.storage.from(BUCKET).remove([path]);
 await load()}
 ;
 
-window.renameCat=async oldName=>{
-const newName=prompt('Nouveau nom de catégorie :',oldName);
-if(newName===null||!newName.trim()||newName.trim()===oldName)return;
-const {
-error}
-=await sb.from('products').update({
-category:newName.trim()}
-).eq('category',oldName);
-if(error)alert('Renommage impossible : '+error.message);
-else await load()}
-;
-
-window.deleteCat=async name=>{
-if(!confirm(`Supprimer la catégorie « ${
-name}
- » ? Les produits seront conservés sans catégorie.`))return;
-const {
-error}
-=await sb.from('products').update({
-category:''}
-).eq('category',name);
-if(error)alert('Suppression de catégorie impossible : '+error.message);
-else await load()}
-;
-
+window.renameCat=async id=>{
+const cat=categories.find(c=>String(c.id)===String(id));if(!cat)return;
+const name=prompt('Nouveau nom de catégorie :',cat.name);if(name===null||!name.trim()||name.trim()===cat.name)return;
+const {error}=await sb.from('categories').update({name:name.trim()}).eq('id',id);
+if(error){alert('Renommage impossible : '+error.message);return;}
+const upd=await sb.from('products').update({category:name.trim()}).eq('category',cat.name);
+if(upd.error)alert('Catégorie renommée, mais certaines fiches n’ont pas été actualisées : '+upd.error.message);
+await load();
+};
+window.renameSubcategory=async id=>{
+const sub=subcategories.find(s=>String(s.id)===String(id));if(!sub)return;
+const name=prompt('Nouveau nom de sous-catégorie :',sub.name);if(name===null||!name.trim()||name.trim()===sub.name)return;
+const {error}=await sb.from('subcategories').update({name:name.trim()}).eq('id',id);
+if(error){alert('Renommage impossible : '+error.message);return;}await load();
+};
+window.deleteSubcategory=async id=>{
+const sub=subcategories.find(s=>String(s.id)===String(id));if(!sub||!confirm(`Supprimer « ${sub.name} » ? Les produits resteront enregistrés.`))return;
+const {error}=await sb.from('subcategories').delete().eq('id',id);
+if(error){alert('Suppression impossible : '+error.message);return;}await load();
+};
+function fillSubcategorySelect(catId,subId,selected=''){
+const id=$(catId).value,select=$(subId),items=subcategories.filter(s=>String(s.category_id)===String(id));
+select.innerHTML='<option value="">Aucune sous-catégorie</option>'+items.map(s=>`<option value="${s.id}">${safe(s.name)}</option>`).join('');
+select.disabled=!id||!items.length;if(selected)select.value=String(selected);
+}
+function fillTaxonomySelects(catId,subId,selectedCat='',selectedSub=''){
+const select=$(catId);select.innerHTML='<option value="">Choisir une catégorie</option>'+categories.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join('');
+select.value=selectedCat?String(selectedCat):'';fillSubcategorySelect(catId,subId,selectedSub);
+}
+function renderTaxonomySelectors(){fillTaxonomySelects('category','subcategory');}
+$('category').addEventListener('change',()=>fillSubcategorySelect('category','subcategory'));
+$('addCategoryForm').onsubmit=async ev=>{
+ev.preventDefault();const name=$('newCategoryName').value.trim();if(!name)return;
+const {error}=await sb.from('categories').insert({name});if(error){alert('Ajout impossible : '+error.message);return;}
+$('newCategoryName').value='';await load();
+};
+$('categories').addEventListener('submit',async ev=>{
+const form=ev.target.closest('.subcatForm');if(!form)return;ev.preventDefault();
+const name=form.elements.subcategoryName.value.trim(),category_id=Number(form.dataset.categoryId);if(!name)return;
+const {error}=await sb.from('subcategories').insert({category_id,name});if(error){alert('Ajout de sous-catégorie impossible : '+error.message);return;}await load();
+});
+$('categories').addEventListener('click',ev=>{
+const btn=ev.target.closest('button[data-action]');if(!btn)return;ev.preventDefault();
+if(btn.dataset.action==='rename-category')window.renameCat(btn.dataset.id);
+if(btn.dataset.action==='rename-subcategory')window.renameSubcategory(btn.dataset.id);
+if(btn.dataset.action==='delete-subcategory')window.deleteSubcategory(btn.dataset.id);
+});
 $('products').addEventListener('click',ev=>{
 const btn=ev.target.closest('button[data-action]');
 if(!btn)return;
