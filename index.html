@@ -42,6 +42,19 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
 .intro-content li{color:var(--ink)}
 @media(max-width:480px){.shop-intro{padding:13px 14px;margin-bottom:18px}.intro-content ul{grid-template-columns:1fr}}
 
+
+.contact-section{margin:34px 0 0;padding:24px 20px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px #28133b0a}
+.contact-section h2{font-size:1.35rem;margin:0 0 8px;color:var(--deep)}
+.contact-lead{margin:0 0 18px;color:var(--muted);line-height:1.5}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.contact-link{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#fcfaff;color:var(--ink);text-decoration:none;min-width:0}
+.contact-link:hover{border-color:var(--violet);background:#f7f1fc}
+.contact-icon{font-size:1.5rem;flex:0 0 auto}
+.contact-link strong{display:block;color:#57317d;margin-bottom:3px}
+.contact-link span:last-child{overflow-wrap:anywhere;font-size:.9rem}
+.contact-pickup{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#f5effb;color:#49345e;font-size:.92rem}
+@media(max-width:480px){.contact-section{padding:18px 14px}.contact-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -68,6 +81,18 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
 <div class="toolbar"><input id="search" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"><select id="sort" aria-label="Trier les produits"><option value="name">Nom A à Z</option><option value="price-asc">Prix croissant</option><option value="price-desc">Prix décroissant</option></select></div>
 <nav id="filters" class="filters" aria-label="Catégories"><button class="filter active" data-category="all">Tout voir</button></nav>
 <section id="products" class="grid" aria-live="polite"><p class="status">Chargement de la boutique…</p></section>
+
+<section id="contact" class="contact-section" aria-label="Contacter ALIXRINE CONCEPT">
+<h2>Contactez-nous</h2>
+<p class="contact-lead">Une question sur un produit ? Besoin d'un renseignement ? Retrouvez-nous ou écrivez-nous.</p>
+<div class="contact-grid">
+<a class="contact-link" href="mailto:lledo-noemie-alice@hotmail.fr"><span class="contact-icon" aria-hidden="true">✉️</span><span><strong>Par e-mail</strong>lledo-noemie-alice@hotmail.fr</span></a>
+<a class="contact-link" href="https://www.facebook.com/Alix84" target="_blank" rel="noopener noreferrer"><span class="contact-icon" aria-hidden="true">📘</span><span><strong>Facebook</strong>Retrouvez ALIXRINE CONCEPT</span></a>
+<a class="contact-link" href="https://www.instagram.com/noemierichardlledo?lqvp=MTgxczB5ODIyOHBlZw==" target="_blank" rel="noopener noreferrer"><span class="contact-icon" aria-hidden="true">📸</span><span><strong>Instagram</strong>Suivez notre actualité</span></a>
+</div>
+<p class="contact-pickup">📍 Retrait des commandes sur rendez-vous.</p>
+</section>
+
 </main>
 <footer>© <span id="year"></span> ALIXRINE CONCEPT</footer>
 <script>
