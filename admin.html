@@ -116,8 +116,10 @@ padding:18px}
 <input id="name" required maxlength="180">
 </div>
 <div>
-<label for="category">Catégorie *</label>
-<input id="category" required placeholder="Ex. Jeux / jouets" maxlength="100">
+<label for="category">Catégorie principale *</label>
+<select id="category" required><option value="">Choisir une catégorie…</option></select>
+<label for="subcategory">Sous-catégorie</label>
+<select id="subcategory"><option value="">Aucune sous-catégorie</option></select>
 </div>
 <div>
 <label for="price">Prix (€) *</label>
@@ -140,10 +142,14 @@ padding:18px}
 </form>
 </section>
 <section class="panel">
-<h2>🏷️ Gérer les catégories</h2>
-<p class="muted">Renomme une catégorie ou supprime-la. En la supprimant, les produits concernés resteront, mais sans catégorie (champ vide).</p>
-<div id="categories">
+<h2>🏷️ Gérer les catégories et sous-catégories</h2>
+<div class="grid">
+<div><label for="newCategory">Créer une catégorie principale</label><input id="newCategory" maxlength="100" placeholder="Ex. Culture geek"><button id="addCategoryBtn" type="button">Ajouter la catégorie</button></div>
+<div><label for="subcatParent">Catégorie principale</label><select id="subcatParent"><option value="">Choisir…</option></select><label for="newSubcategory">Créer une sous-catégorie</label><input id="newSubcategory" maxlength="100" placeholder="Ex. Casquettes"><button id="addSubcategoryBtn" type="button">Ajouter la sous-catégorie</button></div>
 </div>
+<div id="taxonomyMsg" class="status hidden"></div>
+<p class="muted">Une catégorie ou sous-catégorie créée ici sera disponible dans les listes lors de l’ajout ou de la modification des produits.</p>
+<div id="categories"></div>
 </section>
 <section class="panel">
 <h2>📦 Produits de la boutique</h2>
@@ -167,6 +173,8 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const $=id=>document.getElementById(id);
 let products=[];
+let mainCategories=[];
+let subCategories=[];
 
 function message(el,text,type=''){
 el.textContent=text;
@@ -204,32 +212,45 @@ return null}
 }
 
 async function load(){
-const {
-data,error}
-=await sb.from('products').select('id,name,description,price,quantity,category,photo_url,created_at').order('name',{
-ascending:true}
-);
-if(error)throw error;
-products=data||[];
+const [prodRes,catRes,subRes]=await Promise.all([
+sb.from('products').select('id,name,description,price,quantity,category,subcategory,photo_url,created_at').order('name',{ascending:true}),
+sb.from('shop_categories').select('id,name').order('name',{ascending:true}),
+sb.from('shop_subcategories').select('id,category_id,name').order('name',{ascending:true})
+]);
+if(prodRes.error)throw prodRes.error;
+if(catRes.error)throw catRes.error;
+if(subRes.error)throw subRes.error;
+products=prodRes.data||[];
+mainCategories=catRes.data||[];
+subCategories=subRes.data||[];
+populateCategorySelects();
 render()}
 
+function populateCategorySelects(){
+const mainOptions='<option value="">Choisir une catégorie…</option>'+mainCategories.map(c=>'<option value="'+safe(c.name)+'">'+safe(c.name)+'</option>').join('');
+$('category').innerHTML=mainOptions;
+$('subcatParent').innerHTML='<option value="">Choisir…</option>'+mainCategories.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join('');
+updateSubcategorySelect('category','subcategory');
+}
+function updateSubcategorySelect(parentId,subId,selected=''){
+const parent=mainCategories.find(c=>c.name===$(parentId).value);
+const options=subCategories.filter(sc=>parent&&sc.category_id===parent.id);
+$(subId).innerHTML='<option value="">Aucune sous-catégorie</option>'+options.map(sc=>'<option value="'+safe(sc.name)+'">'+safe(sc.name)+'</option>').join('');
+if(selected && options.some(sc=>sc.name===selected))$(subId).value=selected;
+}
 function render(){
 const q=$('search').value.trim().toLowerCase();
-const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
-$('categories').innerHTML=cats.length?cats.map(c=>`<div class="catrow">
-<strong>${
-safe(c)}
-</strong>
-<div>
-<button class="secondary" data-action="rename-category" data-name="${safe(c)}">✏️ Renommer</button>
-<button class="danger" data-action="delete-category" data-name="${safe(c)}">🗑️ Supprimer</button>
-</div>
-</div>`).join(''):'<p class="muted">Aucune catégorie pour le moment. Elles apparaîtront lorsque tu ajouteras des produits.</p>';
+$('categories').innerHTML=mainCategories.length?mainCategories.map(c=>{
+const subs=subCategories.filter(sc=>sc.category_id===c.id);
+return '<div class="catrow"><div><strong>'+safe(c.name)+'</strong><div class="muted">'+(subs.length?subs.map(sc=>safe(sc.name)+' <button class="secondary" data-action="rename-subcategory" data-id="'+safe(sc.id)+'" data-name="'+safe(sc.name)+'" data-parent="'+safe(c.name)+'">✏️</button> <button class="danger" data-action="delete-subcategory" data-id="'+safe(sc.id)+'" data-name="'+safe(sc.name)+'" data-parent="'+safe(c.name)+'">🗑️</button>').join(' · '):'Aucune sous-catégorie')+'</div></div><div><button class="secondary" data-action="rename-category" data-id="'+safe(c.id)+'" data-name="'+safe(c.name)+'">✏️ Renommer</button><button class="danger" data-action="delete-category" data-id="'+safe(c.id)+'" data-name="'+safe(c.name)+'">🗑️ Supprimer</button></div></div>';
+}).join(''):'<p class="muted">Aucune catégorie créée pour le moment.</p>';
 
 const list=products.filter(p=>`${
 p.name||''}
  ${
 p.category||''}
+ ${
+p.subcategory||''}
  ${
 p.description||''}
 `.toLowerCase().includes(q));
@@ -242,7 +263,7 @@ safe(p.photo_url||'')}
 safe(p.name)}
 </h3>
 <p>${
-safe(p.category||'Sans catégorie')}
+safe(p.category||'Sans catégorie')}${p.subcategory?' › '+safe(p.subcategory):''}
  · ${
 Number(p.price||0).toFixed(2)}
  € · Quantité : ${
@@ -356,7 +377,7 @@ publicUrl}
 }
 =sb.storage.from(BUCKET).getPublicUrl(uploadedPath);
 const record={
-name:$('name').value.trim(),category:$('category').value.trim(),price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl}
+name:$('name').value.trim(),category:$('category').value,subcategory:$('subcategory').value,price:Number($('price').value),quantity:Number($('quantity').value),description:$('description').value.trim(),photo_url:publicUrl}
 ;
 const ins=await sb.from('products').insert(record).select().single();
 if(ins.error)throw new Error('Enregistrement produit : '+ins.error.message);
@@ -386,7 +407,7 @@ panel.innerHTML=`
 <form id="editForm">
 <div class="grid">
 <div><label for="editName">Titre du produit *</label><input id="editName" maxlength="180" required value="${safe(p.name||'')}"></div>
-<div><label for="editCategory">Catégorie *</label><input id="editCategory" maxlength="100" required value="${safe(p.category||'')}"></div>
+<div><label for="editCategory">Catégorie principale *</label><select id="editCategory" required></select><label for="editSubcategory">Sous-catégorie</label><select id="editSubcategory"></select></div>
 <div><label for="editPrice">Prix (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
 <div><label for="editQuantity">Quantité *</label><input id="editQuantity" type="number" min="0" step="1" required value="${Number(p.quantity||0)}"></div>
 </div>
@@ -395,6 +416,10 @@ panel.innerHTML=`
 <div id="editMsg" class="status hidden"></div>
 <div class="editactions"><button id="saveEdit" type="submit">Enregistrer les modifications</button><button id="cancelEdit" type="button" class="secondary">Annuler</button></div>
 </form>`;
+$('editCategory').innerHTML='<option value="">Choisir une catégorie…</option>'+mainCategories.map(c=>'<option value="'+safe(c.name)+'">'+safe(c.name)+'</option>').join('');
+$('editCategory').value=p.category||'';
+updateSubcategorySelect('editCategory','editSubcategory',p.subcategory||'');
+$('editCategory').addEventListener('change',()=>updateSubcategorySelect('editCategory','editSubcategory'));
 panel.classList.remove('hidden');
 panel.scrollIntoView({behavior:'smooth',block:'start'});
 $('cancelEdit').onclick=()=>{panel.classList.add('hidden');panel.innerHTML=''};
@@ -412,7 +437,8 @@ return;
 }
 const {error}=await sb.from('products').update({
 name:$('editName').value.trim(),
-category:$('editCategory').value.trim(),
+category:$('editCategory').value,
+subcategory:$('editSubcategory').value,
 price,
 quantity,
 description:$('editDescription').value.trim()
@@ -495,30 +521,70 @@ if(path)await sb.storage.from(BUCKET).remove([path]);
 await load()}
 ;
 
-window.renameCat=async oldName=>{
+window.renameCat=async(id,oldName)=>{
 const newName=prompt('Nouveau nom de catégorie :',oldName);
 if(newName===null||!newName.trim()||newName.trim()===oldName)return;
-const {
-error}
-=await sb.from('products').update({
-category:newName.trim()}
-).eq('category',oldName);
+const clean=newName.trim();
+const duplicate=await sb.from('shop_categories').select('id').eq('name',clean).neq('id',id).maybeSingle();
+if(duplicate.error){alert('Vérification impossible : '+duplicate.error.message);return;}
+if(duplicate.data){alert('Cette catégorie existe déjà.');return;}
+const upd=await sb.from('products').update({category:clean}).eq('category',oldName);
+if(upd.error){alert('Renommage impossible : '+upd.error.message);return;}
+const {error}=await sb.from('shop_categories').update({name:clean}).eq('id',id);
+if(error)alert('Catégorie mise à jour dans les produits, mais le nom du référentiel n’a pas changé : '+error.message);
+await load();
+};
+window.deleteCat=async(id,name)=>{
+if(!confirm('Supprimer la catégorie « '+name+' » ? Les produits seront conservés sans catégorie ni sous-catégorie.'))return;
+const upd=await sb.from('products').update({category:'',subcategory:''}).eq('category',name);
+if(upd.error){alert('Nettoyage des produits impossible : '+upd.error.message);return;}
+const {error}=await sb.from('shop_categories').delete().eq('id',id);
+if(error)alert('Suppression impossible : '+error.message);
+else await load();
+};
+window.renameSubcat=async(id,oldName,parentName)=>{
+const newName=prompt('Nouveau nom de sous-catégorie :',oldName);
+if(newName===null||!newName.trim()||newName.trim()===oldName)return;
+const clean=newName.trim();
+const parent=mainCategories.find(c=>c.name===parentName);
+const duplicate=parent?await sb.from('shop_subcategories').select('id').eq('category_id',parent.id).eq('name',clean).neq('id',id).maybeSingle():{data:null,error:null};
+if(duplicate.error){alert('Vérification impossible : '+duplicate.error.message);return;}
+if(duplicate.data){alert('Cette sous-catégorie existe déjà dans cette catégorie.');return;}
+const upd=await sb.from('products').update({subcategory:clean}).eq('category',parentName).eq('subcategory',oldName);
+if(upd.error){alert('Renommage des produits impossible : '+upd.error.message);return;}
+const {error}=await sb.from('shop_subcategories').update({name:clean}).eq('id',id);
 if(error)alert('Renommage impossible : '+error.message);
-else await load()}
-;
+else await load();
+};
+window.deleteSubcat=async(id,name,parentName)=>{
+if(!confirm('Supprimer la sous-catégorie « '+name+' » ? Les produits concernés garderont leur catégorie principale.'))return;
+const upd=await sb.from('products').update({subcategory:''}).eq('category',parentName).eq('subcategory',name);
+if(upd.error){alert('Nettoyage des produits impossible : '+upd.error.message);return;}
+const {error}=await sb.from('shop_subcategories').delete().eq('id',id);
+if(error)alert('Suppression impossible : '+error.message);
+else await load();
+};
+$('addCategoryBtn').onclick=async()=>{
+const name=$('newCategory').value.trim();
+if(!name){message($('taxonomyMsg'),'Saisis un nom de catégorie.','error');return;}
+const {error}=await sb.from('shop_categories').insert({name});
+if(error){message($('taxonomyMsg'),'Création impossible : '+error.message,'error');return;}
+$('newCategory').value='';
+message($('taxonomyMsg'),'Catégorie ajoutée !','good');
+await load();
+};
+$('addSubcategoryBtn').onclick=async()=>{
+const categoryId=$('subcatParent').value;
+const name=$('newSubcategory').value.trim();
+if(!categoryId||!name){message($('taxonomyMsg'),'Choisis une catégorie et saisis le nom de la sous-catégorie.','error');return;}
+const {error}=await sb.from('shop_subcategories').insert({category_id:categoryId,name});
+if(error){message($('taxonomyMsg'),'Création impossible : '+error.message,'error');return;}
+$('newSubcategory').value='';
+message($('taxonomyMsg'),'Sous-catégorie ajoutée !','good');
+await load();
+};
+$('category').addEventListener('change',()=>updateSubcategorySelect('category','subcategory'));
 
-window.deleteCat=async name=>{
-if(!confirm(`Supprimer la catégorie « ${
-name}
- » ? Les produits seront conservés sans catégorie.`))return;
-const {
-error}
-=await sb.from('products').update({
-category:''}
-).eq('category',name);
-if(error)alert('Suppression de catégorie impossible : '+error.message);
-else await load()}
-;
 
 $('products').addEventListener('click',ev=>{
 const btn=ev.target.closest('button[data-action]');
@@ -537,8 +603,10 @@ $('categories').addEventListener('click',ev=>{
 const btn=ev.target.closest('button[data-action]');
 if(!btn)return;
 ev.preventDefault();
-if(btn.dataset.action==='rename-category')window.renameCat(btn.dataset.name);
-if(btn.dataset.action==='delete-category')window.deleteCat(btn.dataset.name);
+if(btn.dataset.action==='rename-category')window.renameCat(btn.dataset.id,btn.dataset.name);
+if(btn.dataset.action==='delete-category')window.deleteCat(btn.dataset.id,btn.dataset.name);
+if(btn.dataset.action==='rename-subcategory')window.renameSubcat(btn.dataset.id,btn.dataset.name,btn.dataset.parent);
+if(btn.dataset.action==='delete-subcategory')window.deleteSubcat(btn.dataset.id,btn.dataset.name,btn.dataset.parent);
 });
 $('search').addEventListener('input',render);
 
