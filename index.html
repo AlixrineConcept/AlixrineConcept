@@ -18,6 +18,7 @@ input,select{font:inherit;border:1px solid #d9cde6;border-radius:12px;padding:12
 #search{flex:1;min-width:190px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 .filter{border:1px solid #d9cde6;background:white;color:#49345e;border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit}
 .filter.active{background:var(--deep);color:white;border-color:var(--deep)}
+.subfilters{display:flex;gap:8px;flex-wrap:wrap;margin:-10px 0 20px 12px}.subfilter{border:1px solid #d9cde6;background:#f7f2fb;color:#57317d;border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:.92rem}.subfilter.active{background:#76519b;color:white;border-color:#76519b}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 .card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #28133b0a}
 .photo{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f2eef6;display:block}
@@ -80,6 +81,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
 </section>
 <div class="toolbar"><input id="search" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"><select id="sort" aria-label="Trier les produits"><option value="name">Nom A à Z</option><option value="price-asc">Prix croissant</option><option value="price-desc">Prix décroissant</option></select></div>
 <nav id="filters" class="filters" aria-label="Catégories"><button class="filter active" data-category="all">Tout voir</button></nav>
+<nav id="subfilters" class="subfilters" aria-label="Sous-catégories" hidden></nav>
 <section id="products" class="grid" aria-live="polite"><p class="status">Chargement de la boutique…</p></section>
 
 <section id="contact" class="contact-section" aria-label="Contacter ALIXRINE CONCEPT">
@@ -100,12 +102,24 @@ const SUPABASE_URL='https://infmpwfaogqmffzrnyis.supabase.co';
 const SUPABASE_KEY='sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let products=[],category='all';
+let products=[],mainCategories=[],subcategories=[],category='all',subcategory='all';
 $('year').textContent=new Date().getFullYear();
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function categories(){const cats=[...new Set(products.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));$('filters').innerHTML='<button class="filter active" data-category="all">Tout voir</button>'+cats.map(c=>'<button class="filter" data-category="'+esc(c)+'">'+esc(c)+'</button>').join('');$('filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();}));}
-function render(){const q=$('search').value.trim().toLocaleLowerCase('fr');let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));const sort=$('sort').value;if(sort==='price-asc')list.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));$('products').innerHTML=list.length?list.map(p=>'<article class="card">'+(p.photo_url?'<img class="photo" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="photo" aria-hidden="true"></div>')+'<div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="bottom"><span class="price">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(Number(p.quantity)>0?'En stock':'Indisponible')+'</span></div></div></article>').join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';}
-async function start(){try{const {data,error}=await db.from('products').select('id,name,description,price,quantity,category,photo_url').gt('quantity',0).order('name',{ascending:true});if(error)throw error;products=data||[];categories();render();}catch(e){$('products').innerHTML='<p class="status">La boutique est momentanément indisponible. Merci de réessayer un peu plus tard.</p>';console.error('Supabase:',e.message);}}
+function categories(){
+$('filters').innerHTML='<button class="filter active" data-category="all">Tout voir</button>'+mainCategories.map(c=>'<button class="filter" data-category="'+esc(c.name)+'">'+esc(c.name)+'</button>').join('');
+$('filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;subcategory='all';$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderSubfilters();render();}));
+renderSubfilters();
+}
+function renderSubfilters(){
+const nav=$('subfilters');
+const cat=mainCategories.find(c=>c.name===category);
+const subs=cat?subcategories.filter(s=>Number(s.category_id)===Number(cat.id)):[];
+nav.hidden=!subs.length;
+nav.innerHTML=subs.length?'<button class="subfilter active" data-subcategory="all">Toutes</button>'+subs.map(s=>'<button class="subfilter" data-subcategory="'+s.id+'">'+esc(s.name)+'</button>').join(''):'';
+nav.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{subcategory=b.dataset.subcategory;nav.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();}));
+}
+function render(){const q=$('search').value.trim().toLocaleLowerCase('fr');let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&(subcategory==='all'||String(p.subcategory_id||'')===subcategory)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));const sort=$('sort').value;if(sort==='price-asc')list.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));$('products').innerHTML=list.length?list.map(p=>'<article class="card">'+(p.photo_url?'<img class="photo" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="photo" aria-hidden="true"></div>')+'<div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="bottom"><span class="price">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(Number(p.quantity)>0?'En stock':'Indisponible')+'</span></div></div></article>').join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';}
+async function start(){try{const [pr,cr,sr]=await Promise.all([db.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url').gt('quantity',0).order('name',{ascending:true}),db.from('categories').select('id,name').order('name',{ascending:true}),db.from('subcategories').select('id,category_id,name').order('name',{ascending:true})]);if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;products=pr.data||[];mainCategories=cr.data||[];subcategories=sr.data||[];categories();render();}catch(e){$('products').innerHTML='<p class="status">La boutique est momentanément indisponible. Merci de réessayer un peu plus tard.</p>';console.error('Supabase:',e.message);}}
 $('search').addEventListener('input',render);$('sort').addEventListener('change',render);start();
 </script>
 </body>
