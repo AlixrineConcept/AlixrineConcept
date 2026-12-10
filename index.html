@@ -129,7 +129,7 @@ function render(){
 const q=$('search').value.trim().toLocaleLowerCase('fr');
 let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&(subcategory==='all'||String(p.subcategory_id||'')===subcategory)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));
 const sort=$('sort').value;
-if(sort==='price-asc')list.sort((a,b)=>Number(a.promo_price??a.price)-Number(b.p.promo_price??b.price));
+if(sort==='price-asc')list.sort((a,b)=>Number(a.promo_price??a.price)-Number(b.promo_price??b.price));
 else if(sort==='price-desc')list.sort((a,b)=>Number(b.promo_price??b.price)-Number(a.promo_price??a.price));
 else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));
 $('products').innerHTML=list.length?list.map(p=>{
