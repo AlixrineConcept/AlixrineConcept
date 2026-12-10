@@ -57,8 +57,11 @@ width:86px;height:86px;object-fit:cover;border-radius:10px;background:#eee}
 margin:0 0 4px;font-size:1rem}
 .product p{
 margin:3px 0}
-.actions button{
-font-size:.86rem;padding:8px 10px}
+.actions button{font-size:.86rem;padding:8px 10px}
+.product-badges{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.admin-badge{display:inline-block;padding:3px 8px;border-radius:7px;font-size:.75rem;font-weight:800}
+.admin-badge.sold{background:#fee2e2;color:#991b1b}
+.admin-badge.promo{background:#f3e8ff;color:#6b21a8}
 .catrow{
 display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
 .hidden{
@@ -214,7 +217,7 @@ return null}
 
 async function load(){
 const [pr,cr,sr]=await Promise.all([
-sb.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,created_at').order('name',{ascending:true}),
+sb.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,created_at,sold,promo_price').order('name',{ascending:true}),
 sb.from('categories').select('id,name').order('name',{ascending:true}),
 sb.from('subcategories').select('id,category_id,name').order('name',{ascending:true})
 ]);
@@ -246,6 +249,7 @@ safe(p.photo_url||'')}
 <h3>${
 safe(p.name)}
 </h3>
+<div class="product-badges">${p.sold?'<span class="admin-badge sold">VENDU</span>':''}${p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''?'<span class="admin-badge promo">PROMO</span>':''}</div>
 <p>${
 safe(p.category||'Sans catégorie')}
  · ${
@@ -258,6 +262,7 @@ safe(p.description||'')}
 </p>
 <div class="actions">
 <button class="secondary" data-action="edit" data-id="${safe(p.id)}">✏️ Modifier</button>
+<button class="${p.sold?'secondary':'danger'}" data-action="toggle-sold" data-id="${safe(p.id)}">${p.sold?'↩️ Remettre disponible':'🏷️ Marquer vendu'}</button>
 <button class="secondary" data-action="replace-photo" data-id="${safe(p.id)}">🖼️ Remplacer photo</button>
 <button class="secondary" data-action="remove-photo" data-id="${safe(p.id)}">❌ Retirer photo</button>
 <button class="danger" data-action="delete-product" data-id="${safe(p.id)}">🗑️ Supprimer</button>
@@ -395,7 +400,8 @@ panel.innerHTML=`
 <div><label for="editCategory">Catégorie principale *</label><select id="editCategory" required></select></div>
 <div><label for="editSubcategory">Sous-catégorie</label><select id="editSubcategory" disabled></select>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input id="newEditSubcategory" maxlength="100" placeholder="Créer une sous-catégorie" style="flex:1;min-width:150px"><button id="createEditSubcategory" type="button" class="secondary">Créer</button></div></div>
-<div><label for="editPrice">Prix (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
+<div><label for="editPrice">Prix normal (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
+<div><label for="editPromoPrice">Prix promotionnel (€) — facultatif</label><input id="editPromoPrice" type="number" min="0" step="0.01" value="${p.promo_price===null||p.promo_price===undefined?'':Number(p.promo_price)}"><p class="muted">Laisse vide pour désactiver la promotion. Le prix promo doit être inférieur au prix normal.</p></div>
 <div><label for="editQuantity">Quantité *</label><input id="editQuantity" type="number" min="0" step="1" required value="${Number(p.quantity||0)}"></div>
 </div>
 <label for="editDescription">Description</label>
@@ -418,8 +424,10 @@ btn.disabled=true;
 hide($('editMsg'));
 const price=Number($('editPrice').value);
 const quantity=Number($('editQuantity').value);
-if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0){
-message($('editMsg'),'Vérifie le prix et la quantité.','error');
+const promoRaw=$('editPromoPrice').value.trim();
+const promoPrice=promoRaw===''?null:Number(promoRaw);
+if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0||(promoPrice!==null&&(!Number.isFinite(promoPrice)||promoPrice<0||promoPrice>=price)){
+message($('editMsg'),'Vérifie le prix, la quantité et le prix promo (il doit être inférieur au prix normal).','error');
 btn.disabled=false;
 return;
 }
@@ -428,6 +436,7 @@ name:$('editName').value.trim(),
 category:categories.find(c=>String(c.id)===$('editCategory').value)?.name||'',
 subcategory_id:$('editSubcategory').value||null,
 price,
+promo_price:promoPrice,
 quantity,
 description:$('editDescription').value.trim()
 }).eq('id',id);
@@ -441,6 +450,13 @@ panel.innerHTML='';
 try{await load();}catch(e){alert('Modifications enregistrées, mais actualisation impossible : '+e.message);}
 };
 }
+window.toggleSold=async id=>{
+const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+const sold=!Boolean(p.sold);
+const {error}=await sb.from('products').update({sold}).eq('id',id);
+if(error){alert('Mise à jour du statut impossible : '+error.message);return;}
+await load();
+};
 window.replacePhoto=async id=>{
 const input=document.createElement('input');
 input.type='file';
@@ -590,6 +606,7 @@ const id=btn.dataset.id;
 const name=btn.dataset.name;
 switch(btn.dataset.action){
 case 'edit': window.editProduct(id); break;
+case 'toggle-sold': window.toggleSold(id); break;
 case 'replace-photo': window.replacePhoto(id); break;
 case 'remove-photo': window.removePhoto(id); break;
 case 'delete-product': window.deleteProduct(id); break;
