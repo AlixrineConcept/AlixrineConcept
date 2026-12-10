@@ -21,6 +21,13 @@ input,select{font:inherit;border:1px solid #d9cde6;border-radius:12px;padding:12
 .subfilters{display:flex;gap:8px;flex-wrap:wrap;margin:-10px 0 20px 12px}.subfilter{border:1px solid #d9cde6;background:#f7f2fb;color:#57317d;border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:.92rem}.subfilter.active{background:#76519b;color:white;border-color:#76519b}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 .card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #28133b0a}
+.photo-wrap{position:relative}
+.product-badges{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+.product-badge{padding:5px 9px;border-radius:8px;font-size:.78rem;font-weight:850;letter-spacing:.02em;box-shadow:0 2px 6px #0002}
+.product-badge.sold{background:#b42336;color:#fff}
+.product-badge.promo{background:#8b5cf6;color:#fff}
+.price-old{font-size:.88rem;color:#84798f;text-decoration:line-through;margin-right:6px;font-weight:600}
+.price.promo-price{color:#8b2f99}
 .photo{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f2eef6;display:block}
 .info{padding:14px}.category{font-size:.78rem;color:#76519b;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 h2{font-size:1.02rem;line-height:1.35;margin:6px 0}.desc{font-size:.9rem;color:var(--muted);line-height:1.45;white-space:pre-line}
@@ -118,8 +125,22 @@ nav.hidden=!subs.length;
 nav.innerHTML=subs.length?'<button class="subfilter active" data-subcategory="all">Toutes</button>'+subs.map(s=>'<button class="subfilter" data-subcategory="'+s.id+'">'+esc(s.name)+'</button>').join(''):'';
 nav.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{subcategory=b.dataset.subcategory;nav.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));render();}));
 }
-function render(){const q=$('search').value.trim().toLocaleLowerCase('fr');let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&(subcategory==='all'||String(p.subcategory_id||'')===subcategory)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));const sort=$('sort').value;if(sort==='price-asc')list.sort((a,b)=>Number(a.price)-Number(b.price));else if(sort==='price-desc')list.sort((a,b)=>Number(b.price)-Number(a.price));else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));$('products').innerHTML=list.length?list.map(p=>'<article class="card">'+(p.photo_url?'<img class="photo" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="photo" aria-hidden="true"></div>')+'<div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="bottom"><span class="price">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(Number(p.quantity)>0?'En stock':'Indisponible')+'</span></div></div></article>').join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';}
-async function start(){try{const [pr,cr,sr]=await Promise.all([db.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url').gt('quantity',0).order('name',{ascending:true}),db.from('categories').select('id,name').order('name',{ascending:true}),db.from('subcategories').select('id,category_id,name').order('name',{ascending:true})]);if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;products=pr.data||[];mainCategories=cr.data||[];subcategories=sr.data||[];categories();render();}catch(e){const details=[e?.message,e?.details,e?.hint,e?.code].filter(Boolean).join(' — ');const p=document.createElement('p');p.className='status';p.textContent='Erreur de chargement : '+(details||String(e));$('products').replaceChildren(p);console.error('Supabase:',e);}}
+function render(){
+const q=$('search').value.trim().toLocaleLowerCase('fr');
+let list=products.filter(p=>(category==='all'||(p.category||'').trim()===category)&&(subcategory==='all'||String(p.subcategory_id||'')===subcategory)&&[p.name,p.category,p.description].join(' ').toLocaleLowerCase('fr').includes(q));
+const sort=$('sort').value;
+if(sort==='price-asc')list.sort((a,b)=>Number(a.promo_price??a.price)-Number(b.p.promo_price??b.price));
+else if(sort==='price-desc')list.sort((a,b)=>Number(b.promo_price??b.price)-Number(a.promo_price??a.price));
+else list.sort((a,b)=>(a.name||'').localeCompare(b.name||'','fr'));
+$('products').innerHTML=list.length?list.map(p=>{
+const promo=p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''&&Number(p.promo_price)<Number(p.price);
+const shownPrice=promo?Number(p.promo_price):Number(p.price||0);
+const badges=(p.sold?'<span class="product-badge sold">VENDU</span>':'')+(promo?'<span class="product-badge promo">PROMO</span>':'');
+const photo=p.photo_url?'<img class="photo" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="photo" aria-hidden="true"></div>';
+return '<article class="card"><div class="photo-wrap">'+photo+(badges?'<div class="product-badges">'+badges+'</div>':'')+'</div><div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2>'+(p.description?'<p class="desc">'+esc(p.description)+'</p>':'')+'<div class="bottom"><span class="price '+(promo?'promo-price':'')+'">'+(promo?'<span class="price-old">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span>':'')+shownPrice.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(p.sold?'Vendu':(Number(p.quantity)>0?'En stock':'Indisponible'))+'</span></div></div></article>';
+}).join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';
+}
+async function start(){try{const [pr,cr,sr]=await Promise.all([db.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,sold,promo_price').order('name',{ascending:true}),db.from('categories').select('id,name').order('name',{ascending:true}),db.from('subcategories').select('id,category_id,name').order('name',{ascending:true})]);if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;products=pr.data||[];mainCategories=cr.data||[];subcategories=sr.data||[];categories();render();}catch(e){const details=[e?.message,e?.details,e?.hint,e?.code].filter(Boolean).join(' — ');const p=document.createElement('p');p.className='status';p.textContent='Erreur de chargement : '+(details||String(e));$('products').replaceChildren(p);console.error('Supabase:',e);}}
 $('search').addEventListener('input',render);$('sort').addEventListener('change',render);start();
 </script>
 </body>
