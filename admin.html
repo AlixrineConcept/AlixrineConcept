@@ -426,7 +426,7 @@ const price=Number($('editPrice').value);
 const quantity=Number($('editQuantity').value);
 const promoRaw=$('editPromoPrice').value.trim();
 const promoPrice=promoRaw===''?null:Number(promoRaw);
-if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0||(promoPrice!==null&&(!Number.isFinite(promoPrice)||promoPrice<0||promoPrice>=price)){
+if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0||(promoPrice!==null&&(!Number.isFinite(promoPrice)||promoPrice<0||promoPrice>=price))){
 message($('editMsg'),'Vérifie le prix, la quantité et le prix promo (il doit être inférieur au prix normal).','error');
 btn.disabled=false;
 return;
