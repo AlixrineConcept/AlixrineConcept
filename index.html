@@ -244,7 +244,7 @@ $('fulfillment-method').addEventListener('change',()=>{
 });
 $('relay-search').addEventListener('click',async()=>{
  const postalCode=$('relay-postal-code').value.trim();
- if(!/^\\d{5}$/.test(postalCode)){ $('relay-status').textContent='Veuillez saisir un code postal français à 5 chiffres.';return; }
+ if(!/^\d{5}$/.test(postalCode)){ $('relay-status').textContent='Veuillez saisir un code postal français à 5 chiffres.';return; }
  const btn=$('relay-search');btn.disabled=true;$('relay-status').textContent='Recherche des points relais…';
  $('relay-points').disabled=true;$('relay-points').innerHTML='<option value="">Recherche en cours…</option>';
  try{
