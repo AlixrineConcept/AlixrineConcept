@@ -269,7 +269,7 @@ $('cart-checkout').addEventListener('click',async()=>{
  }
  const btn=$('cart-checkout');btn.disabled=true;btn.textContent='Préparation du paiement…';setCheckoutStatus('Connexion sécurisée à Stripe…');
  try{
-  const response=await fetch(SUPABASE_URL+'/functions/v1/create-checkout-',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({items,fulfillment_method,relay_point})});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/create-checkout-',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({items,fulfillment_method:fulfillment_method==='mondial_relay'?'relay':'pickup',relay:relay_point?{id:relay_point.id,name:relay_point.name,address:relay_point.address,postalCode:relay_point.postalCode,city:relay_point.city,country:relay_point.country||'FR'}:null})});
   const data=await response.json();
   if(!response.ok||!data.url)throw new Error(data.error||'Impossible de préparer le paiement.');
   window.location.href=data.url;
