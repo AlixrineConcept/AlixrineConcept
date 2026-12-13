@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     let shippingCents = 0;
     let customerAddress = "Retrait sur rendez-vous";
     if (fulfillment === "mondial_relay") {
-      if (!shippingCentsRaw || !/^\\d+$/.test(shippingCentsRaw)) {
+      if (!shippingCentsRaw || !/^\d+$/.test(shippingCentsRaw)) {
         return json({ error: "Le tarif Mondial Relay n'est pas encore configuré côté serveur." }, 503);
       }
       shippingCents = Number(shippingCentsRaw);
@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       const address = String(relay?.address ?? "").trim();
       const postalCode = String(relay?.postalCode ?? "").trim();
       const city = String(relay?.city ?? "").trim();
-      if (!pointId || !pointName || !address || !/^\\d{5}$/.test(postalCode) || !city) {
+      if (!pointId || !pointName || !address || !/^\d{5}$/.test(postalCode) || !city) {
         return json({ error: "Veuillez sélectionner un Point Relais valide." }, 400);
       }
       customerAddress = `Mondial Relay — ${pointName}, ${address}, ${postalCode} ${city} (Point Relais ${pointId})`.slice(0, 500);
