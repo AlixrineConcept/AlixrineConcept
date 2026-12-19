@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#21152f">
+<title>Fiche produit — ALIXRINE CONCEPT</title>
+<meta name="description" content="Découvrez ce produit chez ALIXRINE CONCEPT.">
+<meta property="og:site_name" content="ALIXRINE CONCEPT">
+<meta property="og:type" content="product">
+<style>
+:root{--violet:#9b6bdf;--deep:#21152f;--ink:#211b2b;--muted:#756d80;--paper:#faf8fc;--line:#ece5f3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(130deg,#171020,#4a286c);color:#fff;padding:22px 16px;text-align:center}
+.brand{font-size:clamp(1.45rem,4vw,2rem);font-weight:850;letter-spacing:.04em;margin:0}
+main{max-width:1000px;margin:28px auto;padding:0 16px 55px}
+.back{display:inline-block;margin-bottom:18px;color:#68418e;text-decoration:none;font-weight:700}
+.product{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 5px 22px #28133b0a}
+.image-wrap{display:flex;align-items:center;justify-content:center;min-height:320px;background:#f2eef6;border-radius:15px;overflow:hidden}
+.product-image{display:block;width:100%;max-height:620px;aspect-ratio:1/1;object-fit:contain}
+.category{color:#76519b;text-transform:uppercase;font-size:.82rem;font-weight:800;letter-spacing:.05em}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.2;margin:8px 0 16px;color:var(--deep)}
+.price{font-size:1.7rem;font-weight:850;color:#57317d;margin:18px 0 6px}
+.old-price{font-size:1rem;color:#84798f;text-decoration:line-through;margin-right:8px}
+.stock{font-size:.92rem;color:var(--muted);margin:8px 0 18px}
+.description{white-space:pre-line;line-height:1.75;color:#51495b;overflow-wrap:anywhere}
+button{width:100%;margin-top:22px;border:0;border-radius:12px;padding:14px;background:var(--deep);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+button:hover{background:#57317d}button:disabled{background:#d9d2df;color:#756d80;cursor:not-allowed}
+.notice{min-height:1.4em;color:#39734b;font-size:.9rem}
+.status{text-align:center;padding:50px 12px;color:var(--muted);background:#fff;border-radius:16px}
+footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+@media(max-width:700px){main{margin:18px auto;padding:0 12px 40px}.product{grid-template-columns:1fr;padding:13px;gap:20px}.image-wrap{min-height:240px}.product-image{max-height:420px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><p class="brand">🦊 ALIXRINE CONCEPT</p></header>
+<main>
+<a class="back" href="index.html">← Retour à la boutique</a>
+<section id="content" class="status" aria-live="polite">Chargement du produit…</section>
+</main>
+<footer>© <span id="year"></span> ALIXRINE CONCEPT</footer>
+<script>
+const SUPABASE_URL='https://infmpwfaogqmffzrnyis.supabase.co';
+const SUPABASE_KEY='sb_publishable_zxyeimEB7aw689UT5p9QQg_WRFVWZSD';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const el=document.getElementById('content');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+document.getElementById('year').textContent=new Date().getFullYear();
+function setMeta(name,content){let tag=document.querySelector('meta[name="'+name+'"]');if(!tag){tag=document.createElement('meta');tag.name=name;document.head.appendChild(tag);}tag.content=content;}
+function addToCart(p){
+ if(p.sold||Number(p.quantity)<=0)return;
+ let cart=[];try{cart=JSON.parse(localStorage.getItem('alixrine-cart')||'[]');if(!Array.isArray(cart))cart=[];}catch{}
+ const item=cart.find(x=>String(x.id)===String(p.id));
+ if(item){if(Number(item.qty)>=Number(p.quantity)){document.getElementById('notice').textContent='La quantité disponible est déjà dans votre panier.';return;}item.qty=Number(item.qty)+1;}
+ else cart.push({id:p.id,qty:1});
+ try{localStorage.setItem('alixrine-cart',JSON.stringify(cart));}catch{}
+ window.location.href='index.html?panier=1';
+}
+async function load(){
+ const id=new URLSearchParams(location.search).get('id');
+ if(!id){el.textContent='Aucun produit sélectionné.';return;}
+ const {data:p,error}=await db.from('products').select('id,name,description,price,quantity,category,photo_url,sold,promo_price').eq('id',id).maybeSingle();
+ if(error||!p){el.textContent='Ce produit est introuvable ou n’est plus disponible.';return;}
+ const promo=p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''&&Number(p.promo_price)<Number(p.price);
+ const available=!p.sold&&Number(p.quantity)>0;
+ const description=p.description||'Pour toute question concernant ce produit, contactez-nous.';
+ document.title=p.name+' — ALIXRINE CONCEPT';
+ setMeta('description',(p.name+'. '+description).replace(/\s+/g,' ').slice(0,300));
+ let canonical=document.querySelector('link[rel="canonical"]');if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical);}canonical.href=location.origin+location.pathname+'?id='+encodeURIComponent(p.id);
+ const image=p.photo_url?'<img class="product-image" src="'+esc(p.photo_url)+'" alt="'+esc(p.name)+'">':'<div class="product-image" role="img" aria-label="Photo non disponible"></div>';
+ const stock=p.sold?'Vendu':(available?'En stock ('+Number(p.quantity)+')':'Indisponible');
+ el.className='product';
+ el.innerHTML='<div class="image-wrap">'+image+'</div><div class="details"><div class="category">'+esc(p.category||'Découverte')+'</div><h1>'+esc(p.name)+'</h1><div class="price">'+(promo?'<span class="old-price">'+money(p.price)+'</span>':'')+money(promo?p.promo_price:p.price)+'</div><p class="stock">'+stock+'</p><div class="description">'+esc(description)+'</div><p id="notice" class="notice" role="status"></p><button id="add" type="button" '+(available?'':'disabled')+'>'+(available?'Ajouter au panier':'Indisponible')+'</button></div>';
+ document.getElementById('add').addEventListener('click',()=>addToCart(p));
+ const ld={ '@context':'https://schema.org/','@type':'Product',name:p.name,description:description,category:p.category||undefined,image:p.photo_url||undefined,offers:{'@type':'Offer',price:String(promo?p.promo_price:p.price),priceCurrency:'EUR',availability:available?'https://schema.org/InStock':'https://schema.org/OutOfStock',url:location.href}};
+ const script=document.createElement('script');script.type='application/ld+json';script.textContent=JSON.stringify(ld);document.head.appendChild(script);
+}
+load().catch(()=>{el.textContent='Impossible de charger ce produit pour le moment. Réessayez dans quelques instants.';});
+</script>
+</body>
+</html>
