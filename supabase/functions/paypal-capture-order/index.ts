@@ -15,7 +15,7 @@ function json(body: unknown, status = 200) {
 }
 
 async function getPayPalAccessToken(clientId: string, clientSecret: string) {
-  const response = await fetch("https://api-m.sandbox.paypal.com/v1/oauth2/token", {
+  const response = await fetch("https://api-m.paypal.com/v1/oauth2/token", {
     method: "POST",
     headers: {
       "Authorization": "Basic " + btoa(clientId + ":" + clientSecret),
@@ -26,7 +26,7 @@ async function getPayPalAccessToken(clientId: string, clientSecret: string) {
   const data = await response.json();
   if (!response.ok || !data.access_token) {
     console.error("PayPal OAuth failed:", data);
-    throw new Error("Connexion à PayPal Sandbox impossible.");
+    throw new Error("Connexion à PayPal Live impossible.");
   }
   return data.access_token as string;
 }
@@ -36,12 +36,12 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
 
   try {
-    const clientId = Deno.env.get("PAYPAL_SANDBOX_CLIENT_ID");
-    const clientSecret = Deno.env.get("PAYPAL_SANDBOX_CLIENT_SECRET");
+    const clientId = Deno.env.get("PAYPAL_CLIENT_ID");
+    const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseSecret = Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!clientId || !clientSecret || !supabaseUrl || !supabaseSecret) {
-      return json({ error: "Configuration PayPal Sandbox incomplète côté serveur." }, 500);
+      return json({ error: "Configuration PayPal Live incomplète côté serveur." }, 500);
     }
 
     const payload = await req.json();
@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
 
     const accessToken = await getPayPalAccessToken(clientId, clientSecret);
     const captureResponse = await fetch(
-      `https://api-m.sandbox.paypal.com/v2/checkout/orders/${encodeURIComponent(order.paypal_order_id)}/capture`,
+      `https://api-m.paypal.com/v2/checkout/orders/${encodeURIComponent(order.paypal_order_id)}/capture`,
       {
         method: "POST",
         headers: {
