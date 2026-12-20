@@ -16,7 +16,7 @@ function json(body: unknown, status = 200) {
 
 async function getPayPalAccessToken(clientId: string, clientSecret: string) {
   const credentials = btoa(`${clientId}:${clientSecret}`);
-  const response = await fetch("https://api-m.sandbox.paypal.com/v1/oauth2/token", {
+  const response = await fetch("https://api-m.paypal.com/v1/oauth2/token", {
     method: "POST",
     headers: {
       "Authorization": `Basic ${credentials}`,
@@ -27,7 +27,7 @@ async function getPayPalAccessToken(clientId: string, clientSecret: string) {
   const data = await response.json();
   if (!response.ok || !data.access_token) {
     console.error("PayPal OAuth failed:", data);
-    throw new Error("Impossible de se connecter à PayPal Sandbox.");
+    throw new Error("Impossible de se connecter à PayPal Live.");
   }
   return data.access_token as string;
 }
@@ -40,15 +40,15 @@ Deno.serve(async (req: Request) => {
   let orderId: string | null = null;
 
   try {
-    const clientId = Deno.env.get("PAYPAL_SANDBOX_CLIENT_ID");
-    const clientSecret = Deno.env.get("PAYPAL_SANDBOX_CLIENT_SECRET");
+    const clientId = Deno.env.get("PAYPAL_CLIENT_ID");
+    const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseSecret = Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const shippingCentsRaw = Deno.env.get("MR_SHIPPING_PRICE_CENTS");
 
     if (!clientId || !clientSecret || !supabaseUrl || !supabaseSecret) {
-      console.error("Missing PayPal Sandbox or Supabase secrets.");
-      return json({ error: "Configuration PayPal Sandbox incomplète côté serveur." }, 500);
+      console.error("Missing PayPal Live or Supabase secrets.");
+      return json({ error: "Configuration PayPal Live incomplète côté serveur." }, 500);
     }
 
     const payload = await req.json();
@@ -173,7 +173,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const accessToken = await getPayPalAccessToken(clientId, clientSecret);
-    const paypalResponse = await fetch("https://api-m.sandbox.paypal.com/v2/checkout/orders", {
+    const paypalResponse = await fetch("https://api-m.paypal.com/v2/checkout/orders", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
