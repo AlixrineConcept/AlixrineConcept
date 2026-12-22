@@ -139,6 +139,8 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
   <div id="cart-items" class="cart-items"><p class="cart-empty">Votre panier est vide.</p></div>
   <div class="cart-summary">
     <div class="cart-total-line"><span>Sous-total</span><strong id="cart-total">0,00 €</strong></div>
+    <div class="cart-total-line"><span>Poids des articles</span><strong id="cart-weight">0 g</strong></div>
+    <p class="cart-note">Le poids d’emballage sera ajouté pour le calcul du transport.</p>
     <label for="fulfillment-method">Mode de réception</label>
     <select id="fulfillment-method" class="checkout-field">
       <option value="pickup">Retrait sur rendez-vous (gratuit)</option>
@@ -198,7 +200,9 @@ function renderCart(){
  }).filter(Boolean);
  $('cart-items').innerHTML=lines.length?lines.join(''):'<p class="cart-empty">Votre panier est vide.</p>';
  const total=cart.reduce((sum,item)=>{const p=products.find(x=>String(x.id)===String(item.id));if(!p||p.sold)return sum;const price=p.promo_price!==null&&p.promo_price!==undefined&&p.promo_price!==''&&Number(p.promo_price)<Number(p.price)?Number(p.promo_price):Number(p.price||0);return sum+price*Math.min(Number(item.qty)||1,Number(p.quantity)||0);},0);
+ const weight=cart.reduce((sum,item)=>{const product=products.find(x=>String(x.id)===String(item.id));if(!product||product.sold)return sum;return sum+Math.max(0,Number(product.weight_g)||0)*Math.min(Number(item.qty)||1,Number(product.quantity)||0);},0);
  $('cart-total').textContent=money(total);
+ $('cart-weight').textContent=weight.toLocaleString('fr-FR')+' g (hors emballage)';
 }
 function openCart(){ $('cart-panel').hidden=false;$('cart-backdrop').hidden=false;document.body.style.overflow='hidden';}
 function closeCart(){ $('cart-panel').hidden=true;$('cart-backdrop').hidden=true;document.body.style.overflow='';}
@@ -242,7 +246,7 @@ const available=!p.sold&&Number(p.quantity)>0;
 return '<article class="card"><a class="product-detail-link" href="'+esc(detailUrl)+'"><div class="photo-wrap">'+photo+(badges?'<div class="product-badges">'+badges+'</div>':'')+'</div><div class="info"><div class="category">'+esc(p.category||'Découverte')+'</div><h2>'+esc(p.name)+'</h2></a>'+(p.description?'<a class="desc-link" href="'+esc(detailUrl)+'">Description</a>':'')+'<div class="bottom"><span class="price '+(promo?'promo-price':'')+'">'+(promo?'<span class="price-old">'+Number(p.price||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span>':'')+shownPrice.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span><span class="stock">'+(p.sold?'Vendu':(available?'En stock ('+Number(p.quantity)+')':'Indisponible'))+'</span></div><button class="add-cart" type="button" data-add-cart="'+esc(p.id)+'" '+(available?'':'disabled')+'>'+(available?'Ajouter au panier':'Indisponible')+'</button></div></article>';
 }).join(''):'<p class="status">Aucun produit ne correspond à votre recherche.</p>';
 }
-async function start(){try{const [pr,cr,sr]=await Promise.all([db.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,sold,promo_price').order('name',{ascending:true}),db.from('categories').select('id,name').order('name',{ascending:true}),db.from('subcategories').select('id,category_id,name').order('name',{ascending:true})]);if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;products=pr.data||[];mainCategories=cr.data||[];subcategories=sr.data||[];categories();render();renderCart();if(new URLSearchParams(location.search).get('panier')==='1')openCart();}catch(e){const details=[e?.message,e?.details,e?.hint,e?.code].filter(Boolean).join(' — ');const p=document.createElement('p');p.className='status';p.textContent='Erreur de chargement : '+(details||String(e));$('products').replaceChildren(p);console.error('Supabase:',e);}}
+async function start(){try{const [pr,cr,sr]=await Promise.all([db.from('products').select('id,name,description,price,quantity,category,subcategory_id,photo_url,sold,promo_price,weight_g').order('name',{ascending:true}),db.from('categories').select('id,name').order('name',{ascending:true}),db.from('subcategories').select('id,category_id,name').order('name',{ascending:true})]);if(pr.error)throw pr.error;if(cr.error)throw cr.error;if(sr.error)throw sr.error;products=pr.data||[];mainCategories=cr.data||[];subcategories=sr.data||[];categories();render();renderCart();if(new URLSearchParams(location.search).get('panier')==='1')openCart();}catch(e){const details=[e?.message,e?.details,e?.hint,e?.code].filter(Boolean).join(' — ');const p=document.createElement('p');p.className='status';p.textContent='Erreur de chargement : '+(details||String(e));$('products').replaceChildren(p);console.error('Supabase:',e);}}
 $('search').addEventListener('input',render);$('sort').addEventListener('change',render);
 $('products').addEventListener('click',e=>{const b=e.target.closest('[data-add-cart]');if(b)addToCart(b.dataset.addCart);});
 $('cart-toggle').addEventListener('click',openCart);$('cart-close').addEventListener('click',closeCart);$('cart-backdrop').addEventListener('click',closeCart);
@@ -261,7 +265,7 @@ $('relay-search').addEventListener('click',async()=>{
  const btn=$('relay-search');btn.disabled=true;$('relay-status').textContent='Recherche des points relais…';
  $('relay-points').disabled=true;$('relay-points').innerHTML='<option value="">Recherche en cours…</option>';
  try{
-  const response=await fetch(SUPABASE_URL+'/functions/v1/mondial-relay',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({postalCode,country:'FR',weight:'1000'})});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/mondial-relay',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({postalCode,country:'FR',weight:String(Math.max(1,cart.reduce((sum,item)=>{const product=products.find(x=>String(x.id)===String(item.id));return sum+(product?Math.max(0,Number(product.weight_g)||0)*Math.max(1,Number(item.qty)||1):0);},0)+200))})});
   const data=await response.json();
   if(!response.ok||!data.success)throw new Error(data.error||'La recherche des points relais a échoué.');
   relayPoints=Array.isArray(data.points)?data.points:[];
