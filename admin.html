@@ -260,7 +260,7 @@ safe(p.category||'Sans catégorie')}
  · ${
 Number(p.price||0).toFixed(2)}
  € · Quantité : ${
-safe(p.quantity)}
+safe(p.quantity)} · Poids : ${Number(p.weight_g||0)} g
 </p>
 <p class="muted">${
 safe(p.description||'')}
@@ -408,7 +408,7 @@ panel.innerHTML=`
 <div><label for="editPrice">Prix normal (€) *</label><input id="editPrice" type="number" min="0" step="0.01" required value="${Number(p.price||0)}"></div>
 <div><label for="editPromoPrice">Prix promotionnel (€) — facultatif</label><input id="editPromoPrice" type="number" min="0" step="0.01" value="${p.promo_price===null||p.promo_price===undefined?'':Number(p.promo_price)}"><p class="muted">Laisse vide pour désactiver la promotion. Le prix promo doit être inférieur au prix normal.</p></div>
 <div><label for="editQuantity">Quantité *</label><input id="editQuantity" type="number" min="0" step="1" required value="${Number(p.quantity||0)}"></div>
-<div><label for="editWeight">Poids unitaire (grammes) *</label><input id="editWeight" type="number" min="1" step="1" required value="${Math.max(1,Number(p.weight_g||0))}"><p class="muted">Poids d’un exemplaire, en grammes.</p></div>
+<div><label for="editWeight">Poids unitaire (grammes) *</label><input id="editWeight" type="number" min="0" step="1" required value="${Number(p.weight_g||0)}"><p class="muted">Poids d’un exemplaire, en grammes.</p></div>
 </div>
 <label for="editDescription">Description</label>
 <textarea id="editDescription">${safe(p.description||'')}</textarea>
@@ -433,7 +433,7 @@ const quantity=Number($('editQuantity').value);
 const promoRaw=$('editPromoPrice').value.trim();
 const promoPrice=promoRaw===''?null:Number(promoRaw);
 const weight=Number($('editWeight').value);
-if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0||!Number.isInteger(weight)||weight<1||(promoPrice!==null&&(!Number.isFinite(promoPrice)||promoPrice<0||promoPrice>=price))){
+if(!Number.isFinite(price)||price<0||!Number.isInteger(quantity)||quantity<0||!Number.isInteger(weight)||weight<0||(promoPrice!==null&&(!Number.isFinite(promoPrice)||promoPrice<0||promoPrice>=price))){
 message($('editMsg'),'Vérifie le prix, la quantité et le prix promo (il doit être inférieur au prix normal).','error');
 btn.disabled=false;
 return;
