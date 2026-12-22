@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: products, error: productsError } = await supabase
       .from("products")
-      .select("id,name,price,quantity,sold,promo_price")
+      .select("id,name,price,quantity,sold,promo_price,weight_g")
       .in("id", ids);
 
     if (productsError) {
@@ -124,6 +124,11 @@ Deno.serve(async (req: Request) => {
         quantity: qty,
         unit_price: unitPrice,
       });
+    }
+
+    const totalWeightG = products.reduce((sum, product) => sum + Math.max(0, Number(product.weight_g) || 0) * (quantities.get(String(product.id)) ?? 0), 0) + (fulfillment === "pickup" ? 0 : 200);
+    if (fulfillment !== "pickup" && (totalWeightG <= 200 || totalWeightG > 30000)) {
+      return json({ error: "Le poids des articles est manquant ou dépasse la limite de transport. Contactez-nous pour cette commande." }, 400);
     }
 
     const totalCents = productsCents + shippingCents;
