@@ -224,6 +224,7 @@ Deno.serve(async (req: Request) => {
       mode: "payment",
       line_items: lineItems,
       billing_address_collection: "required",
+      customer_email: customerEmail,
       phone_number_collection: { enabled: true },
       metadata: {
         order_id: orderId,
