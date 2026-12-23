@@ -7,6 +7,20 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+
+function shippingPriceCents(method: string, weightG: number): number {
+  const bands = method === "mondial_relay"
+    ? [[500,410],[1000,451],[2000,632],[4000,671],[10000,1336],[25000,2096],[30000,2399]]
+    : method === "colissimo_home"
+    ? [[250,579],[500,799],[750,979],[1000,1009],[2000,1179],[5000,1829],[10000,2669],[15000,3379],[30000,4179]]
+    : [[250,509],[500,729],[750,909],[1000,939],[2000,1109],[5000,1759]];
+  const band = bands.find(([limit]) => weightG <= limit);
+  return band ? band[1] : -1;
+}
+function clean(value: unknown, max = 250): string {
+  return String(value ?? "").trim().slice(0, max);
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -56,30 +70,43 @@ Deno.serve(async (req: Request) => {
     const requestedFulfillment = payload?.fulfillment_method;
     const fulfillment = requestedFulfillment === "relay" ? "mondial_relay" : requestedFulfillment;
     const relay = payload?.relay_point ?? payload?.relay;
-
-    if (fulfillment !== "pickup" && fulfillment !== "mondial_relay") {
+    const customer = payload?.customer ?? {};
+    const customerName = clean(customer.name, 200);
+    const customerEmail = clean(customer.email, 250).toLowerCase();
+    if (!customerName || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail)) {
+      return json({ error: "Veuillez renseigner votre nom et une adresse e-mail valide." }, 400);
+    }
+    if (!["pickup","mondial_relay","colissimo_home","colissimo_pickup"].includes(fulfillment)) {
       return json({ error: "Mode de réception invalide." }, 400);
     }
-
-    let shippingCents = 0;
     let customerAddress = "Retrait sur rendez-vous";
     if (fulfillment === "mondial_relay") {
-      if (!shippingCentsRaw || !/^\d+$/.test(shippingCentsRaw)) {
-        return json({ error: "Le tarif Mondial Relay n'est pas configuré côté serveur." }, 503);
-      }
-      shippingCents = Number(shippingCentsRaw);
-      if (!Number.isSafeInteger(shippingCents) || shippingCents < 1) {
-        return json({ error: "Le tarif Mondial Relay configuré est invalide." }, 500);
-      }
-      const pointId = String(relay?.id ?? "").trim();
-      const pointName = String(relay?.name ?? "").trim();
-      const address = String(relay?.address ?? "").trim();
-      const postalCode = String(relay?.postalCode ?? "").trim();
-      const city = String(relay?.city ?? "").trim();
-      if (!pointId || !pointName || !address || !/^\d{5}$/.test(postalCode) || !city) {
+      const pointId = clean(relay?.id, 100);
+      const pointName = clean(relay?.name, 200);
+      const address = clean(relay?.address, 250);
+      const postalCode = clean(relay?.postalCode, 5);
+      const city = clean(relay?.city, 100);
+      if (!pointId || !pointName || !address || !/^\\d{5}$/.test(postalCode) || !city) {
         return json({ error: "Veuillez sélectionner un Point Relais valide." }, 400);
       }
       customerAddress = `Mondial Relay — ${pointName}, ${address}, ${postalCode} ${city} (Point Relais ${pointId})`.slice(0, 500);
+    } else if (fulfillment === "colissimo_home") {
+      const address = clean(customer.address, 250);
+      const postalCode = clean(customer.postalCode, 5);
+      const city = clean(customer.city, 100);
+      if (!address || !/^\\d{5}$/.test(postalCode) || !city) {
+        return json({ error: "Veuillez renseigner votre adresse complète pour Colissimo à domicile." }, 400);
+      }
+      customerAddress = `Colissimo domicile — ${address}, ${postalCode} ${city}, France`.slice(0, 500);
+    } else if (fulfillment === "colissimo_pickup") {
+      const pointName = clean(customer.pickupName, 200);
+      const address = clean(customer.pickupAddress, 250);
+      const postalCode = clean(customer.pickupPostalCode, 5);
+      const city = clean(customer.pickupCity, 100);
+      if (!pointName || !address || !/^\\d{5}$/.test(postalCode) || !city) {
+        return json({ error: "Veuillez renseigner le nom et l'adresse complète de votre point Pickup Colissimo." }, 400);
+      }
+      customerAddress = `Colissimo Pickup — ${pointName}, ${address}, ${postalCode} ${city}`.slice(0, 500);
     }
 
     if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
@@ -138,9 +165,22 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    const missingWeight = products.some((product) => {
+      const qty = quantities.get(String(product.id)) ?? 0;
+      return qty > 0 && (!Number.isFinite(Number(product.weight_g)) || Number(product.weight_g) <= 0);
+    });
     const totalWeightG = products.reduce((sum, product) => sum + Math.max(0, Number(product.weight_g) || 0) * (quantities.get(String(product.id)) ?? 0), 0) + (fulfillment === "pickup" ? 0 : 200);
-    if (fulfillment !== "pickup" && (totalWeightG <= 200 || totalWeightG > 30000)) {
-      return json({ error: "Le poids des articles est manquant ou dépasse la limite de transport. Contactez-nous pour cette commande." }, 400);
+    let shippingCents = 0;
+    if (fulfillment !== "pickup") {
+      if (missingWeight) return json({ error: "Le poids de chaque article doit être renseigné avant une livraison." }, 400);
+      if (totalWeightG > 30000) return json({ error: "Le poids dépasse la limite de transport de 30 kg." }, 400);
+      if (fulfillment === "mondial_relay" && totalWeightG > 30000) return json({ error: "Mondial Relay est limité à 30 kg en Point Relais." }, 400);
+      if (fulfillment === "colissimo_pickup" && totalWeightG > 5000) return json({ error: "Colissimo en point Pickup est disponible jusqu'à 5 kg." }, 400);
+      if (fulfillment === "mondial_relay" && totalWeightG > 25000 && String(relay?.type ?? "").toLowerCase().includes("locker")) {
+        return json({ error: "Les Lockers Mondial Relay sont limités à 25 kg. Choisissez un Point Relais." }, 400);
+      }
+      shippingCents = shippingPriceCents(fulfillment, totalWeightG);
+      if (shippingCents < 0) return json({ error: "Aucun tarif disponible pour ce poids. Contactez-nous pour organiser la livraison." }, 400);
     }
 
     const totalCents = productsCents + shippingCents;
