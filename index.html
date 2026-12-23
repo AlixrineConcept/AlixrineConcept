@@ -224,12 +224,13 @@ function renderCart(){
  $('cart-weight').textContent=weight.toLocaleString('fr-FR')+' g (hors emballage)';
  const method=$('fulfillment-method')?.value||'pickup';
  const transportWeight=weight+(method==='pickup'?0:200);
+ const hasMissingWeight=method!=='pickup'&&cart.some(item=>{const p=products.find(x=>String(x.id)===String(item.id));return p&&!p.sold&&(!Number.isFinite(Number(p.weight_g))||Number(p.weight_g)<=0);});
  let shipping=0,shippingLabel='Gratuit';
  if(method!=='pickup'){
   const bands=method==='mondial_relay'?[[500,410],[1000,451],[2000,632],[4000,671],[10000,1336],[25000,2096],[30000,2399]]:method==='colissimo_home'?[[250,579],[500,799],[750,979],[1000,1009],[2000,1179],[5000,1829],[10000,2669],[15000,3379],[30000,4179]]:[[250,509],[500,729],[750,909],[1000,939],[2000,1109],[5000,1759]];
   const band=bands.find(x=>transportWeight<=x[0]);
-  shipping=band?band[1]/100:null;
-  shippingLabel=shipping===null?'Indisponible pour ce poids':money(shipping);
+  shipping=hasMissingWeight?null:(band?band[1]/100:null);
+  shippingLabel=hasMissingWeight?'Poids à compléter':shipping===null?'Indisponible pour ce poids':money(shipping);
  }
  $('cart-shipping').textContent=shippingLabel;
  $('cart-grand-total').textContent=shipping===null?'—':money(total+shipping);
