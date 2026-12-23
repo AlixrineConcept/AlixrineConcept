@@ -140,11 +140,18 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
   <div class="cart-summary">
     <div class="cart-total-line"><span>Sous-total</span><strong id="cart-total">0,00 €</strong></div>
     <div class="cart-total-line"><span>Poids des articles</span><strong id="cart-weight">0 g</strong></div>
-    <p class="cart-note">Le poids d’emballage sera ajouté pour le calcul du transport.</p>
+    <div class="cart-total-line"><span>Livraison</span><strong id="cart-shipping">Gratuit</strong></div>
+    <div class="cart-total-line"><span>Total TTC</span><strong id="cart-grand-total">0,00 €</strong></div>
+    <p class="cart-note">Tarif calculé selon le poids total, avec 200 g d’emballage pour les envois. Les frais sont visibles avant le paiement.</p>
+    <label for="customer-name">Vos coordonnées</label>
+    <input id="customer-name" class="checkout-field" type="text" maxlength="200" placeholder="Nom et prénom" autocomplete="name" required>
+    <input id="customer-email" class="checkout-field" type="email" maxlength="250" placeholder="Adresse e-mail" autocomplete="email" required>
     <label for="fulfillment-method">Mode de réception</label>
     <select id="fulfillment-method" class="checkout-field">
       <option value="pickup">Retrait sur rendez-vous (gratuit)</option>
-      <option value="mondial_relay">Livraison Mondial Relay</option>
+      <option value="mondial_relay">Mondial Relay — Point Relais / Locker</option>
+      <option value="colissimo_home">Colissimo à domicile</option>
+      <option value="colissimo_pickup">Colissimo en point Pickup</option>
     </select>
     <div id="relay-choice" hidden>
       <label for="relay-postal-code">Code postal de destination</label>
@@ -152,12 +159,24 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
         <input id="relay-postal-code" class="checkout-field" type="text" inputmode="numeric" maxlength="5" placeholder="Ex. 69001" autocomplete="postal-code">
         <button id="relay-search" type="button">Rechercher</button>
       </div>
-      <p id="relay-status" class="cart-note" role="status">Saisissez le code postal de livraison pour afficher les points relais.</p>
-      <label for="relay-points">Point Relais</label>
-      <select id="relay-points" class="checkout-field" disabled>
-        <option value="">Choisissez d’abord votre code postal</option>
-      </select>
+      <p id="relay-status" class="cart-note" role="status">Saisissez le code postal pour afficher les points relais.</p>
+      <label for="relay-points">Point Relais Mondial Relay</label>
+      <select id="relay-points" class="checkout-field" disabled><option value="">Choisissez d’abord votre code postal</option></select>
     </div>
+    <div id="colissimo-home-fields" hidden>
+      <p class="cart-note">Saisissez l’adresse à laquelle vous souhaitez recevoir votre colis.</p>
+      <label for="home-address">Adresse</label><input id="home-address" class="checkout-field" maxlength="250" autocomplete="street-address" placeholder="Numéro et nom de rue">
+      <label for="home-postal-code">Code postal</label><input id="home-postal-code" class="checkout-field" maxlength="5" inputmode="numeric" autocomplete="postal-code" placeholder="Code postal">
+      <label for="home-city">Ville</label><input id="home-city" class="checkout-field" maxlength="100" autocomplete="address-level2" placeholder="Ville">
+    </div>
+    <div id="colissimo-pickup-fields" hidden>
+      <p class="cart-note">Sans compte Colissimo professionnel, indiquez manuellement le point Pickup souhaité. Nous préparerons l’envoi à partir de ces informations.</p>
+      <label for="pickup-name">Nom du point Pickup</label><input id="pickup-name" class="checkout-field" maxlength="200" placeholder="Nom du commerce ou du point">
+      <label for="pickup-address">Adresse du point Pickup</label><input id="pickup-address" class="checkout-field" maxlength="250" placeholder="Numéro et nom de rue">
+      <label for="pickup-postal-code">Code postal</label><input id="pickup-postal-code" class="checkout-field" maxlength="5" inputmode="numeric" placeholder="Code postal">
+      <label for="pickup-city">Ville</label><input id="pickup-city" class="checkout-field" maxlength="100" placeholder="Ville">
+    </div>
+
     <label for="payment-method">Moyen de paiement</label>
     <select id="payment-method" class="checkout-field">
       <option value="stripe">Carte bancaire (Stripe)</option>
@@ -203,6 +222,17 @@ function renderCart(){
  const weight=cart.reduce((sum,item)=>{const product=products.find(x=>String(x.id)===String(item.id));if(!product||product.sold)return sum;return sum+Math.max(0,Number(product.weight_g)||0)*Math.min(Number(item.qty)||1,Number(product.quantity)||0);},0);
  $('cart-total').textContent=money(total);
  $('cart-weight').textContent=weight.toLocaleString('fr-FR')+' g (hors emballage)';
+ const method=$('fulfillment-method')?.value||'pickup';
+ const transportWeight=weight+(method==='pickup'?0:200);
+ let shipping=0,shippingLabel='Gratuit';
+ if(method!=='pickup'){
+  const bands=method==='mondial_relay'?[[500,410],[1000,451],[2000,632],[4000,671],[10000,1336],[25000,2096],[30000,2399]]:method==='colissimo_home'?[[250,579],[500,799],[750,979],[1000,1009],[2000,1179],[5000,1829],[10000,2669],[15000,3379],[30000,4179]]:[[250,509],[500,729],[750,909],[1000,939],[2000,1109],[5000,1759]];
+  const band=bands.find(x=>transportWeight<=x[0]);
+  shipping=band?band[1]/100:null;
+  shippingLabel=shipping===null?'Indisponible pour ce poids':money(shipping);
+ }
+ $('cart-shipping').textContent=shippingLabel;
+ $('cart-grand-total').textContent=shipping===null?'—':money(total+shipping);
 }
 function openCart(){ $('cart-panel').hidden=false;$('cart-backdrop').hidden=false;document.body.style.overflow='hidden';}
 function closeCart(){ $('cart-panel').hidden=true;$('cart-backdrop').hidden=true;document.body.style.overflow='';}
@@ -255,9 +285,14 @@ let relayPoints=[];
 function setCheckoutStatus(message,isError=false){const el=$('checkout-status');el.textContent=message;el.style.color=isError?'#b42336':'';}
 function selectedRelayPoint(){const id=$('relay-points').value;return relayPoints.find(p=>String(p.id)===String(id))||null;}
 $('fulfillment-method').addEventListener('change',()=>{
- const isRelay=$('fulfillment-method').value==='mondial_relay';
- $('relay-choice').hidden=!isRelay;
- setCheckoutStatus(isRelay?'Choisissez un Point Relais avant de continuer.':'Le retrait sur rendez-vous est gratuit.');
+ const method=$('fulfillment-method').value;
+ $('relay-choice').hidden=method!=='mondial_relay';
+ $('colissimo-home-fields').hidden=method!=='colissimo_home';
+ $('colissimo-pickup-fields').hidden=method!=='colissimo_pickup';
+ if(method==='mondial_relay')setCheckoutStatus('Choisissez un Point Relais avant de continuer.');
+ else if(method==='pickup')setCheckoutStatus('Le retrait sur rendez-vous est gratuit.');
+ else setCheckoutStatus('Les frais de livraison sont calculés selon le poids.');
+ renderCart();
 });
 $('relay-search').addEventListener('click',async()=>{
  const postalCode=$('relay-postal-code').value.trim();
@@ -283,16 +318,25 @@ $('cart-checkout').addEventListener('click',async()=>{
  const fulfillment_method=$('fulfillment-method').value;
  if(fulfillment_method!=='pickup'&&cart.some(item=>{const product=products.find(x=>String(x.id)===String(item.id));return product&&!product.sold&&(!Number.isFinite(Number(product.weight_g))||Number(product.weight_g)<=0);})){setCheckoutStatus('Le poids de chaque article doit être renseigné dans l’administration avant une livraison.',true);return;}
  let relay_point=null;
+ if(!$('customer-name').value.trim()||!$('customer-email').value.trim()){
+  setCheckoutStatus('Veuillez renseigner votre nom et votre adresse e-mail.',true);return;
+ }
  if(fulfillment_method==='mondial_relay'){
   relay_point=selectedRelayPoint();
   if(!relay_point){setCheckoutStatus('Veuillez rechercher puis sélectionner un Point Relais.',true);return;}
+ }
+ if(fulfillment_method==='colissimo_home'&&(!$('home-address').value.trim()||!/^\\d{5}$/.test($('home-postal-code').value.trim())||!$('home-city').value.trim())){
+  setCheckoutStatus('Veuillez compléter votre adresse Colissimo à domicile.',true);return;
+ }
+ if(fulfillment_method==='colissimo_pickup'&&(!$('pickup-name').value.trim()||!$('pickup-address').value.trim()||!/^\\d{5}$/.test($('pickup-postal-code').value.trim())||!$('pickup-city').value.trim())){
+  setCheckoutStatus('Veuillez renseigner le nom et l’adresse complète du point Pickup.',true);return;
  }
  const paymentMethod=$('payment-method').value;
  const functionName=paymentMethod==='paypal'?'paypal-create-order':'create-checkout-';
  const btn=$('cart-checkout');btn.disabled=true;btn.textContent='Préparation du paiement…';
  setCheckoutStatus(paymentMethod==='paypal'?'Connexion sécurisée à PayPal…':'Connexion sécurisée à Stripe…');
  try{
-  const response=await fetch(SUPABASE_URL+'/functions/v1/'+functionName,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({items,fulfillment_method:fulfillment_method==='mondial_relay'?'relay':'pickup',relay:relay_point?{id:relay_point.id,name:relay_point.name,address:relay_point.address,postalCode:relay_point.postalCode,city:relay_point.city,country:relay_point.country||'FR'}:null})});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/'+functionName,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY},body:JSON.stringify({items,fulfillment_method,relay:relay_point?{id:relay_point.id,name:relay_point.name,address:relay_point.address,postalCode:relay_point.postalCode,city:relay_point.city,country:relay_point.country||'FR'}:null,customer:{name:$('customer-name').value.trim(),email:$('customer-email').value.trim(),address:$('home-address').value.trim(),postalCode:$('home-postal-code').value.trim(),city:$('home-city').value.trim(),pickupName:$('pickup-name').value.trim(),pickupAddress:$('pickup-address').value.trim(),pickupPostalCode:$('pickup-postal-code').value.trim(),pickupCity:$('pickup-city').value.trim()}})});
   const data=await response.json();
   if(!response.ok||!data.url)throw new Error(data.error||'Impossible de préparer le paiement.');
   window.location.href=data.url;
