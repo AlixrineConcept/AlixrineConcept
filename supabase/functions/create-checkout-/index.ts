@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
         price_data: {
           currency: "eur",
           unit_amount: shippingCents,
-          product_data: { name: "Livraison Mondial Relay" },
+          product_data: { name: fulfillment === "mondial_relay" ? "Livraison Mondial Relay" : fulfillment === "colissimo_home" ? "Colissimo à domicile" : "Colissimo en point Pickup" },
         },
       });
     }
@@ -187,18 +187,18 @@ Deno.serve(async (req: Request) => {
     orderId = crypto.randomUUID();
     const { error: orderError } = await supabase.from("orders").insert({
       id: orderId,
-      customer_name: "À confirmer après paiement",
-      customer_email: "À confirmer après paiement",
+      customer_name: customerName,
+      customer_email: customerEmail,
       customer_address: customerAddress,
       total_amount: (totalCents / 100).toFixed(2),
       status: "pending",
       delivery_method: fulfillment,
       pickup_point_id: fulfillment === "mondial_relay" ? String(relay.id) : null,
-      pickup_point_name: fulfillment === "mondial_relay" ? String(relay.name).slice(0, 200) : null,
-      pickup_point_address: fulfillment === "mondial_relay" ? String(relay.address).slice(0, 250) : null,
-      pickup_point_postal_code: fulfillment === "mondial_relay" ? String(relay.postalCode) : null,
-      pickup_point_city: fulfillment === "mondial_relay" ? String(relay.city).slice(0, 100) : null,
-      pickup_point_country: fulfillment === "mondial_relay" ? String(relay.country ?? "FR").slice(0, 2) : null,
+      pickup_point_name: fulfillment === "mondial_relay" ? clean(relay.name, 200) : fulfillment === "colissimo_pickup" ? clean(customer.pickupName, 200) : null,
+      pickup_point_address: fulfillment === "mondial_relay" ? clean(relay.address, 250) : fulfillment === "colissimo_pickup" ? clean(customer.pickupAddress, 250) : null,
+      pickup_point_postal_code: fulfillment === "mondial_relay" ? clean(relay.postalCode, 5) : fulfillment === "colissimo_pickup" ? clean(customer.pickupPostalCode, 5) : null,
+      pickup_point_city: fulfillment === "mondial_relay" ? clean(relay.city, 100) : fulfillment === "colissimo_pickup" ? clean(customer.pickupCity, 100) : null,
+      pickup_point_country: fulfillment === "mondial_relay" ? String(relay.country ?? "FR").slice(0, 2) : fulfillment === "colissimo_pickup" ? "FR" : null,
     });
     if (orderError) {
       console.error("Order insert failed:", orderError.message);
