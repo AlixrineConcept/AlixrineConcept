@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
     const customer = payload?.customer ?? {};
     const customerName = clean(customer.name, 200);
     const customerEmail = clean(customer.email, 250).toLowerCase();
-    if (!customerName || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(customerEmail)) {
+    if (!customerName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
       return json({ error: "Veuillez renseigner votre nom et une adresse e-mail valide." }, 400);
     }
     if (!["pickup","mondial_relay","colissimo_home","colissimo_pickup"].includes(fulfillment)) {
