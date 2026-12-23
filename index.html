@@ -325,10 +325,10 @@ $('cart-checkout').addEventListener('click',async()=>{
   relay_point=selectedRelayPoint();
   if(!relay_point){setCheckoutStatus('Veuillez rechercher puis sélectionner un Point Relais.',true);return;}
  }
- if(fulfillment_method==='colissimo_home'&&(!$('home-address').value.trim()||!/^\\d{5}$/.test($('home-postal-code').value.trim())||!$('home-city').value.trim())){
+ if(fulfillment_method==='colissimo_home'&&(!$('home-address').value.trim()||!/^\d{5}$/.test($('home-postal-code').value.trim())||!$('home-city').value.trim())){
   setCheckoutStatus('Veuillez compléter votre adresse Colissimo à domicile.',true);return;
  }
- if(fulfillment_method==='colissimo_pickup'&&(!$('pickup-name').value.trim()||!$('pickup-address').value.trim()||!/^\\d{5}$/.test($('pickup-postal-code').value.trim())||!$('pickup-city').value.trim())){
+ if(fulfillment_method==='colissimo_pickup'&&(!$('pickup-name').value.trim()||!$('pickup-address').value.trim()||!/^\d{5}$/.test($('pickup-postal-code').value.trim())||!$('pickup-city').value.trim())){
   setCheckoutStatus('Veuillez renseigner le nom et l’adresse complète du point Pickup.',true);return;
  }
  const paymentMethod=$('payment-method').value;
