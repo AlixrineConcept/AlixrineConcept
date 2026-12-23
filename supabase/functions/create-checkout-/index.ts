@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     const customer = payload?.customer ?? {};
     const customerName = clean(customer.name, 200);
     const customerEmail = clean(customer.email, 250).toLowerCase();
-    if (!customerName || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail)) {
+    if (!customerName || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(customerEmail)) {
       return json({ error: "Veuillez renseigner votre nom et une adresse e-mail valide." }, 400);
     }
     if (!["pickup","mondial_relay","colissimo_home","colissimo_pickup"].includes(fulfillment)) {
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
       const address = clean(relay?.address, 250);
       const postalCode = clean(relay?.postalCode, 5);
       const city = clean(relay?.city, 100);
-      if (!pointId || !pointName || !address || !/^\\d{5}$/.test(postalCode) || !city) {
+      if (!pointId || !pointName || !address || !/^\d{5}$/.test(postalCode) || !city) {
         return json({ error: "Veuillez sélectionner un Point Relais valide." }, 400);
       }
       customerAddress = `Mondial Relay — ${pointName}, ${address}, ${postalCode} ${city} (Point Relais ${pointId})`.slice(0, 500);
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
       const address = clean(customer.address, 250);
       const postalCode = clean(customer.postalCode, 5);
       const city = clean(customer.city, 100);
-      if (!address || !/^\\d{5}$/.test(postalCode) || !city) {
+      if (!address || !/^\d{5}$/.test(postalCode) || !city) {
         return json({ error: "Veuillez renseigner votre adresse complète pour Colissimo à domicile." }, 400);
       }
       customerAddress = `Colissimo domicile — ${address}, ${postalCode} ${city}, France`.slice(0, 500);
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       const address = clean(customer.pickupAddress, 250);
       const postalCode = clean(customer.pickupPostalCode, 5);
       const city = clean(customer.pickupCity, 100);
-      if (!pointName || !address || !/^\\d{5}$/.test(postalCode) || !city) {
+      if (!pointName || !address || !/^\d{5}$/.test(postalCode) || !city) {
         return json({ error: "Veuillez renseigner le nom et l'adresse complète de votre point Pickup Colissimo." }, 400);
       }
       customerAddress = `Colissimo Pickup — ${pointName}, ${address}, ${postalCode} ${city}`.slice(0, 500);
