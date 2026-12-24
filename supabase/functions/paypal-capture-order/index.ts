@@ -112,17 +112,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Les informations du paiement PayPal ne correspondent pas à la commande." }, 409);
     }
 
-    const payerName = [captureData.payer?.name?.given_name, captureData.payer?.name?.surname]
-      .filter(Boolean).join(" ").slice(0, 200);
-    const payerEmail = String(captureData.payer?.email_address ?? "").slice(0, 250);
-
     const { error: updateError } = await supabase
       .from("orders")
       .update({
         status: "paid",
         paypal_capture_id: String(capture.id),
-        ...(payerName ? { customer_name: payerName } : {}),
-        ...(payerEmail ? { customer_email: payerEmail } : {}),
       })
       .eq("id", order.id)
       .eq("status", "pending");
