@@ -81,7 +81,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:.85rem;border
 .cart-heading{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px}
 .cart-heading h2{font-size:1.35rem;margin:0;color:var(--deep)}
 .cart-close{border:0;background:#f3edf8;border-radius:10px;width:40px;height:40px;font-size:1.1rem;cursor:pointer}
-.cart-items{overflow:auto;flex:1;padding:12px 0}
+.cart-items{overflow-y:auto;overflow-x:hidden;flex:1 1 42%;min-height:120px;padding:12px 0;-webkit-overflow-scrolling:touch}.cart-summary{flex:0 1 58%;min-height:0;max-height:58dvh;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 .cart-empty{color:var(--muted);text-align:center;padding:35px 10px}
 .cart-line{display:grid;grid-template-columns:1fr auto;gap:8px;padding:13px 0;border-bottom:1px solid var(--line)}
 .cart-line h3{font-size:.96rem;margin:0 0 5px}
